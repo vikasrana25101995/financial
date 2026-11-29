@@ -50,7 +50,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             email: sessionUser.email,
             fullName: sessionUser.fullName || '',
             avatarUrl: sessionUser.avatarUrl || '',
-            currency: sessionUser.currency || 'USD'
+            currency: sessionUser.currency || 'INR'
           });
         } else {
           setUser(null);
@@ -76,7 +76,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             email: sessionUser.email,
             fullName: sessionUser.fullName || '',
             avatarUrl: sessionUser.avatarUrl || '',
-            currency: sessionUser.currency || 'USD'
+            currency: sessionUser.currency || 'INR'
           });
         }
       } catch (e) {
@@ -115,7 +115,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           email: res.user.email,
           fullName: res.user.fullName,
           avatarUrl: res.user.avatarUrl,
-          currency: sessionUser?.currency || 'USD'
+          currency: sessionUser?.currency || 'INR'
         });
         return { success: true, message: res.message };
       } else {
@@ -139,7 +139,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           email: res.user.email,
           fullName: res.user.fullName,
           avatarUrl: res.user.avatarUrl,
-          currency: sessionUser?.currency || 'USD'
+          currency: sessionUser?.currency || 'INR'
         });
         return { success: true, message: res.message };
       } else {

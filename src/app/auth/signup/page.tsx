@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { User, Mail, Lock, Eye, EyeOff, AlertCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { motion } from 'framer-motion';
+import AuthShell from '@/components/Auth/AuthShell';
 
 export default function SignUpPage() {
   const { signUp } = useAuth();
@@ -56,31 +57,7 @@ export default function SignUpPage() {
   };
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5 }}
-      className="w-full max-w-md px-6 py-8"
-    >
-      <div className="relative overflow-hidden bg-card/60 backdrop-blur-xl border border-border/80 shadow-2xl rounded-3xl p-8 space-y-6">
-        
-        {/* Glow accent inside card */}
-        <div className="absolute -top-12 -right-12 w-24 h-24 rounded-full bg-amber-500/10 blur-xl pointer-events-none" />
-        <div className="absolute -bottom-12 -left-12 w-24 h-24 rounded-full bg-amber-500/10 blur-xl pointer-events-none" />
-
-        {/* Card Header */}
-        <div className="flex flex-col items-center text-center space-y-2 relative z-10">
-          <div className="flex items-center justify-center h-12 w-12 rounded-2xl bg-amber-500/10 border border-amber-500/20 shadow-inner mb-2 select-none">
-            <span className="text-2xl animate-spin" style={{ animationDuration: '6s' }}>🪙</span>
-          </div>
-          <h2 className="text-2xl font-extrabold tracking-tight bg-gradient-to-r from-amber-500 to-amber-600 bg-clip-text text-transparent">
-            Create Account
-          </h2>
-          <p className="text-sm text-muted-foreground max-w-xs">
-            Start tracking and growing your net worth with premium finance dashboards.
-          </p>
-        </div>
-
+    <AuthShell title="Create your account" subtitle="Start logging expenses by voice, screenshot, or form.">
         {/* Error Alert */}
         {error && (
           <motion.div
@@ -94,7 +71,7 @@ export default function SignUpPage() {
         )}
 
         {/* Registration Form */}
-        <form onSubmit={handleSubmit} className="space-y-4 relative z-10">
+        <form onSubmit={handleSubmit} className="space-y-4">
           
           <div className="space-y-1.5">
             <Label htmlFor="name" className="text-sm font-semibold">
@@ -105,10 +82,10 @@ export default function SignUpPage() {
               <Input
                 id="name"
                 type="text"
-                placeholder="John Doe"
+                placeholder="Your name"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
-                className="pl-9 bg-background/50 border-border/80 focus-visible:ring-amber-500 focus-visible:border-amber-500 rounded-xl"
+                className="pl-9 bg-background/50 border-border/80 focus-visible:ring-emerald-600 focus-visible:border-emerald-600 rounded-xl"
                 required
                 disabled={submitting}
               />
@@ -124,10 +101,10 @@ export default function SignUpPage() {
               <Input
                 id="email"
                 type="email"
-                placeholder="john.doe@example.com"
+                placeholder="you@email.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="pl-9 bg-background/50 border-border/80 focus-visible:ring-amber-500 focus-visible:border-amber-500 rounded-xl"
+                className="pl-9 bg-background/50 border-border/80 focus-visible:ring-emerald-600 focus-visible:border-emerald-600 rounded-xl"
                 required
                 disabled={submitting}
               />
@@ -146,7 +123,7 @@ export default function SignUpPage() {
                 placeholder="Min. 6 characters"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="pl-9 pr-10 bg-background/50 border-border/80 focus-visible:ring-amber-500 focus-visible:border-amber-500 rounded-xl"
+                className="pl-9 pr-10 bg-background/50 border-border/80 focus-visible:ring-emerald-600 focus-visible:border-emerald-600 rounded-xl"
                 required
                 disabled={submitting}
               />
@@ -173,7 +150,7 @@ export default function SignUpPage() {
                 placeholder="Re-enter password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
-                className="pl-9 bg-background/50 border-border/80 focus-visible:ring-amber-500 focus-visible:border-amber-500 rounded-xl"
+                className="pl-9 bg-background/50 border-border/80 focus-visible:ring-emerald-600 focus-visible:border-emerald-600 rounded-xl"
                 required
                 disabled={submitting}
               />
@@ -182,24 +159,23 @@ export default function SignUpPage() {
 
           <Button
             type="submit"
-            className="w-full bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white font-medium py-2 px-4 rounded-xl shadow-lg hover:shadow-amber-500/20 hover:scale-[1.01] active:scale-[0.99] transition-all"
+            className="w-full h-10 bg-emerald-700 hover:bg-emerald-800 text-white font-medium rounded-xl"
             disabled={submitting}
           >
-            {submitting ? 'Registering...' : 'Register'}
+            {submitting ? 'Creating account…' : 'Create account'}
           </Button>
         </form>
 
         {/* Footer Link */}
-        <div className="text-center text-sm text-muted-foreground relative z-10 pt-4 border-t border-border/40">
+        <div className="text-center text-sm text-muted-foreground">
           Already have an account?{' '}
           <Link
             href="/auth/login"
-            className="text-amber-500 hover:text-amber-600 font-semibold transition-colors"
+            className="text-emerald-600 hover:text-emerald-700 font-semibold transition-colors"
           >
-            Sign In
+            Log in
           </Link>
         </div>
-      </div>
-    </motion.div>
+    </AuthShell>
   );
 }

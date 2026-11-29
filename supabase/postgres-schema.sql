@@ -1,20 +1,14 @@
--- Create schema for Personal Finance Management App (Direct PostgreSQL migration)
+-- Schema for the Personal Finance app on Supabase. Safe to re-run in the SQL Editor.
 
--- 0. Users Table (replacing auth.users)
-CREATE TABLE IF NOT EXISTS public.users (
-    id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
-    email TEXT UNIQUE NOT NULL,
-    password_hash TEXT NOT NULL,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW() NOT NULL
-);
+-- 0. Users live in Supabase Auth (auth.users). Profiles share the auth user's id.
 
 -- 1. Profiles Table
 CREATE TABLE IF NOT EXISTS public.profiles (
-    id UUID REFERENCES public.users(id) ON DELETE CASCADE PRIMARY KEY,
+    id UUID REFERENCES auth.users(id) ON DELETE CASCADE PRIMARY KEY,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW() NOT NULL,
     full_name TEXT,
     avatar_url TEXT,
-    currency TEXT DEFAULT 'USD' NOT NULL
+    currency TEXT DEFAULT 'INR' NOT NULL
 );
 
 -- 2. Income Table
@@ -103,6 +97,16 @@ CREATE TABLE IF NOT EXISTS public.savings_goals (
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW() NOT NULL
 );
 
+-- 7b. Savings Contributions Table
+CREATE TABLE IF NOT EXISTS public.savings_contributions (
+    id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+    goal_id UUID REFERENCES public.savings_goals(id) ON DELETE CASCADE NOT NULL,
+    amount NUMERIC(12,2) NOT NULL,
+    source TEXT NOT NULL,
+    date DATE DEFAULT CURRENT_DATE NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW() NOT NULL
+);
+
 -- 8. Investments Table
 CREATE TABLE IF NOT EXISTS public.investments (
     id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
@@ -139,3 +143,71 @@ CREATE TABLE IF NOT EXISTS public.bills (
     status TEXT DEFAULT 'Unpaid' NOT NULL,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW() NOT NULL
 );
+
+-- Columns and tables the app used to create at runtime (supabase-js can't run DDL)
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS plan TEXT DEFAULT 'Basic' NOT NULL;
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS onboarding_completed BOOLEAN DEFAULT FALSE NOT NULL;
+
+CREATE TABLE IF NOT EXISTS public.allocations (
+    user_id UUID REFERENCES public.profiles(id) ON DELETE CASCADE PRIMARY KEY,
+    essentials_pct INT DEFAULT 50 CHECK (essentials_pct >= 0 AND essentials_pct <= 100),
+    wants_pct INT DEFAULT 30 CHECK (wants_pct >= 0 AND wants_pct <= 100),
+    savings_pct INT DEFAULT 20 CHECK (savings_pct >= 0 AND savings_pct <= 100)
+);
+
+CREATE TABLE IF NOT EXISTS public.future_purchases (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID REFERENCES public.profiles(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    expected_amount NUMERIC NOT NULL,
+    target_date DATE NOT NULL,
+    category TEXT DEFAULT 'General',
+    priority TEXT DEFAULT 'Medium',
+    notes TEXT DEFAULT '',
+    is_purchased BOOLEAN DEFAULT FALSE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS public.financial_plans (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID REFERENCES public.profiles(id) ON DELETE CASCADE,
+    plan_data JSONB NOT NULL,
+    ai_summary TEXT DEFAULT '',
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS public.feedback (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
+    rating INT NOT NULL CHECK (rating >= 1 AND rating <= 5),
+    category TEXT DEFAULT 'General',
+    message TEXT NOT NULL,
+    would_pay BOOLEAN DEFAULT FALSE,
+    feature_request TEXT DEFAULT '',
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Supabase: the app talks to these tables only from the server with the service_role key.
+-- Lock the public schema away from the anon/authenticated API roles (incl. tables added later),
+-- so the public anon key can't read users/expenses. No-op on plain Postgres where these roles don't exist.
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
+    REVOKE ALL ON ALL TABLES IN SCHEMA public FROM anon, authenticated;
+    REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM anon, authenticated;
+    REVOKE ALL ON ALL FUNCTIONS IN SCHEMA public FROM anon, authenticated;
+    ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON TABLES FROM anon, authenticated;
+    ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON SEQUENCES FROM anon, authenticated;
+    ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON FUNCTIONS FROM anon, authenticated;
+  END IF;
+END $$;
+
+-- The server uses the service_role key: give it explicit access (newer projects don't grant it automatically).
+GRANT USAGE ON SCHEMA public TO service_role;
+GRANT ALL ON ALL TABLES IN SCHEMA public TO service_role;
+GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO service_role;
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT ALL ON TABLES TO service_role;
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT ALL ON SEQUENCES TO service_role;
+
+-- Make the Data API pick up the new tables right away.
+NOTIFY pgrst, 'reload schema';

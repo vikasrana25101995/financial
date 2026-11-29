@@ -1,4 +1,4 @@
-import { db, Expense } from '@/lib/db';
+import { db, Expense, Income } from '@/lib/db';
 
 export class DailyTrackerService {
   async getExpenses(): Promise<Expense[]> {
@@ -16,4 +16,9 @@ export class DailyTrackerService {
   async updateExpense(id: string, expense: Partial<Omit<Expense, 'id' | 'user_id'>>): Promise<Expense> {
     return db.updateExpense(id, expense);
   }
+
+  async logIncome(income: Omit<Income, 'id' | 'user_id'>): Promise<Income> {
+    return db.addIncome(income);
+  }
 }
+

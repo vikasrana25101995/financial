@@ -6,7 +6,7 @@ import styles from './STYLE/index.module.scss';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { KeyRound, Mail, Sparkles } from 'lucide-react';
+import { KeyRound, Mail } from 'lucide-react';
 
 export default function AuthComponent() {
   const { loading, login } = useAuth();
@@ -68,22 +68,6 @@ export default function AuthComponent() {
             {loading ? 'Authenticating...' : 'Sign In with Email'}
           </Button>
         </form>
-
-        <div className={styles.auth__divider}>or continue with</div>
-
-        {/* Google OAuth simulation */}
-        <Button
-          variant="outline"
-          onClick={() => {
-            setEmail('demo@antigravity.finance');
-            login('demo@antigravity.finance');
-          }}
-          disabled={loading}
-          className={styles['auth__social-btn']}
-        >
-          <Sparkles className="h-4 w-4 text-amber-500" />
-          <span>Demo Quick Login</span>
-        </Button>
       </div>
     </div>
   );

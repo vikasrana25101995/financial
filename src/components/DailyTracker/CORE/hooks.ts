@@ -5,11 +5,69 @@ import { Expense, PresetItem, SpendSummary } from './types';
 import { toast } from 'sonner';
 import { useAuth } from '@/lib/auth-context';
 
+// Shared by the add-expense card on any page: read a transaction from text or an image, then save it.
+// Saving fires 'pf_data_updated', which every list and summary listens to.
+export async function parseTransaction(messageText: string, image?: string) {
+  try {
+    const response = await fetch('/api/parse-transaction', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(image ? { message: messageText, image } : { message: messageText })
+    });
+    const resData = await response.json();
+    if (resData.success) return resData.data;
+    toast.error(resData.error || 'Failed to parse message');
+    return null;
+  } catch (err: any) {
+    toast.error(err.message || 'Error occurred while calling parser API');
+    return null;
+  }
+}
+
+export async function saveParsedTransaction(parsed: any, currency: string) {
+  const service = new DailyTrackerService();
+  const actions = new DailyTrackerActions();
+  try {
+    if (parsed.type === 'expense') {
+      try {
+        await actions.checkBudgetLimit(parsed.category, parsed.amount);
+      } catch {}
+
+      await service.quickLogExpense({
+        name: parsed.name,
+        amount: parsed.amount,
+        category: parsed.category,
+        date: parsed.date,
+        payment_method: parsed.payment_method,
+        merchant: parsed.merchant || parsed.name,
+        notes: parsed.notes,
+        is_recurring: false
+      });
+      toast.success(`Logged expense: ${parsed.name} of ${actions.formatCurrency(parsed.amount, currency)}!`);
+    } else {
+      await service.logIncome({
+        title: parsed.name,
+        amount: parsed.amount,
+        category: parsed.category,
+        date: parsed.date,
+        payment_method: parsed.payment_method,
+        notes: parsed.notes
+      });
+      toast.success(`Logged income: ${parsed.name} of ${actions.formatCurrency(parsed.amount, currency)}!`);
+    }
+    actions.notifyUpdate();
+    return true;
+  } catch (err) {
+    toast.error('Failed to log parsed transaction');
+    return false;
+  }
+}
+
 export function useDailyTracker() {
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [loading, setLoading] = useState(true);
   const { user } = useAuth();
-  const currency = user?.currency || 'USD';
+  const currency = user?.currency || 'INR';
   const [summary, setSummary] = useState<SpendSummary>({
     today: 0,
     yesterday: 0,
@@ -147,6 +205,9 @@ export function useDailyTracker() {
     quickLog: handleQuickLog,
     deleteExpense: handleDeleteExpense,
     updateExpense: handleUpdateExpense,
+    parseMessage: parseTransaction,
+    saveParsedTransaction: (parsed: any) => saveParsedTransaction(parsed, currency),
     format: (val: number) => actions.formatCurrency(val, currency)
   };
 }
+

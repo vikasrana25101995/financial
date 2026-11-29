@@ -8,4 +8,8 @@ export class ProfileService {
   async updateProfile(profile: Partial<Profile>): Promise<Profile> {
     return db.updateProfile(profile);
   }
+
+  async updateSubscriptionPlan(plan: string): Promise<Profile> {
+    return db.updateSubscriptionPlan(plan);
+  }
 }

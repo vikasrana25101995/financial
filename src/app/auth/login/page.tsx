@@ -6,9 +6,10 @@ import { useAuth } from '@/lib/auth-context';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Mail, Lock, Eye, EyeOff, Sparkles, AlertCircle } from 'lucide-react';
+import { Mail, Lock, Eye, EyeOff, AlertCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { motion } from 'framer-motion';
+import AuthShell from '@/components/Auth/AuthShell';
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -43,49 +44,8 @@ export default function LoginPage() {
     }
   };
 
-  const handleQuickDemo = async () => {
-    setError('');
-    try {
-      setSubmitting(true);
-      const res = await login('demo@antigravity.finance');
-      if (res.success) {
-        toast.success('Logged in as Demo User successfully!');
-      } else {
-        setError(res.message);
-      }
-    } catch (err: any) {
-      setError(err.message || 'Failed to trigger demo login.');
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5 }}
-      className="w-full max-w-md px-6 py-8"
-    >
-      <div className="relative overflow-hidden bg-card/60 backdrop-blur-xl border border-border/80 shadow-2xl rounded-3xl p-8 space-y-6">
-        
-        {/* Glow accent inside card */}
-        <div className="absolute -top-12 -right-12 w-24 h-24 rounded-full bg-amber-500/10 blur-xl pointer-events-none" />
-        <div className="absolute -bottom-12 -left-12 w-24 h-24 rounded-full bg-amber-500/10 blur-xl pointer-events-none" />
-
-        {/* Card Header */}
-        <div className="flex flex-col items-center text-center space-y-2 relative z-10">
-          <div className="flex items-center justify-center h-12 w-12 rounded-2xl bg-amber-500/10 border border-amber-500/20 shadow-inner mb-2 select-none">
-            <span className="text-2xl animate-spin" style={{ animationDuration: '6s' }}>🪙</span>
-          </div>
-          <h2 className="text-2xl font-extrabold tracking-tight bg-gradient-to-r from-amber-500 to-amber-600 bg-clip-text text-transparent">
-            Welcome Back
-          </h2>
-          <p className="text-sm text-muted-foreground max-w-xs">
-            Enter your details to log in to your AntiGravity Finance account.
-          </p>
-        </div>
-
+    <AuthShell title="Welcome back" subtitle="Log in to keep tracking your spending.">
         {/* Error Alert */}
         {error && (
           <motion.div
@@ -99,7 +59,7 @@ export default function LoginPage() {
         )}
 
         {/* Credentials Form */}
-        <form onSubmit={handleSubmit} className="space-y-4 relative z-10">
+        <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5">
             <Label htmlFor="email" className="text-sm font-semibold">
               Email Address
@@ -109,10 +69,10 @@ export default function LoginPage() {
               <Input
                 id="email"
                 type="email"
-                placeholder="john.doe@example.com"
+                placeholder="you@email.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="pl-9 bg-background/50 border-border/80 focus-visible:ring-amber-500 focus-visible:border-amber-500 rounded-xl"
+                className="pl-9 bg-background/50 border-border/80 focus-visible:ring-emerald-600 focus-visible:border-emerald-600 rounded-xl"
                 required
                 disabled={submitting}
               />
@@ -126,9 +86,9 @@ export default function LoginPage() {
               </Label>
               <Link
                 href="/auth/forgot-password"
-                className="text-xs text-amber-500 hover:text-amber-600 font-medium transition-colors"
+                className="text-xs text-emerald-600 hover:text-emerald-700 font-medium transition-colors"
               >
-                Forgot Password?
+                Forgot password?
               </Link>
             </div>
             <div className="relative">
@@ -139,7 +99,7 @@ export default function LoginPage() {
                 placeholder="••••••••"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="pl-9 pr-10 bg-background/50 border-border/80 focus-visible:ring-amber-500 focus-visible:border-amber-500 rounded-xl"
+                className="pl-9 pr-10 bg-background/50 border-border/80 focus-visible:ring-emerald-600 focus-visible:border-emerald-600 rounded-xl"
                 required
                 disabled={submitting}
               />
@@ -156,45 +116,23 @@ export default function LoginPage() {
 
           <Button
             type="submit"
-            className="w-full bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white font-medium py-2 px-4 rounded-xl shadow-lg hover:shadow-amber-500/20 hover:scale-[1.01] active:scale-[0.99] transition-all"
+            className="w-full h-10 bg-emerald-700 hover:bg-emerald-800 text-white font-medium rounded-xl"
             disabled={submitting}
           >
-            {submitting ? 'Signing In...' : 'Sign In'}
+            {submitting ? 'Logging in…' : 'Log in'}
           </Button>
         </form>
 
-        <div className="relative flex items-center justify-center py-2 z-10">
-          <div className="absolute inset-0 flex items-center">
-            <span className="w-full border-t border-border/60" />
-          </div>
-          <span className="relative bg-transparent px-3 text-xs text-muted-foreground font-medium select-none">
-            or continue with
-          </span>
-        </div>
-
-        {/* Demo Login Button */}
-        <Button
-          type="button"
-          variant="outline"
-          onClick={handleQuickDemo}
-          disabled={submitting}
-          className="w-full flex items-center justify-center gap-2 border-amber-500/20 hover:bg-amber-500/10 hover:text-amber-500 focus-visible:ring-amber-500 rounded-xl hover:scale-[1.01] active:scale-[0.99] transition-all"
-        >
-          <Sparkles className="h-4 w-4 text-amber-500" />
-          <span>Demo Quick Login</span>
-        </Button>
-
         {/* Footer Link */}
-        <div className="text-center text-sm text-muted-foreground relative z-10 pt-2 border-t border-border/40">
+        <div className="text-center text-sm text-muted-foreground">
           Don&apos;t have an account?{' '}
           <Link
             href="/auth/signup"
-            className="text-amber-500 hover:text-amber-600 font-semibold transition-colors"
+            className="text-emerald-600 hover:text-emerald-700 font-semibold transition-colors"
           >
             Create account
           </Link>
         </div>
-      </div>
-    </motion.div>
+    </AuthShell>
   );
 }

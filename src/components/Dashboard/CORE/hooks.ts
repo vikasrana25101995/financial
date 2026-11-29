@@ -18,7 +18,7 @@ export function useDashboard() {
   });
   const [chartData, setChartData] = useState<ChartDataPoint[]>([]);
   const [categoryData, setCategoryData] = useState<SpendCategoryPoint[]>([]);
-  const [currency, setCurrency] = useState('USD');
+  const [currency, setCurrency] = useState('INR');
   const [recentTransactions, setRecentTransactions] = useState<any[]>([]);
 
   const service = new DashboardService();
@@ -34,8 +34,8 @@ export function useDashboard() {
       const totalIncome = data.incomes.reduce((acc, curr) => acc + Number(curr.amount), 0);
       const totalExpenses = data.expenses.reduce((acc, curr) => acc + Number(curr.amount), 0);
       
-      // Savings = Sum of current saved in goals + invested in investments
-      const totalSavingsInGoals = data.investments.reduce((acc, curr) => acc + Number(curr.invested_amount), 0);
+      // Savings = Sum of current saved in goals
+      const totalSavings = data.savingsGoals.reduce((acc, curr) => acc + Number(curr.current_saved), 0);
       
       const remainingBalance = totalIncome - totalExpenses;
       const totalEmi = data.emis.filter(e => e.status === 'Active').reduce((acc, curr) => acc + Number(curr.monthly_emi), 0);
@@ -54,7 +54,7 @@ export function useDashboard() {
       setMetrics({
         totalIncome,
         totalExpenses,
-        totalSavings: totalSavingsInGoals,
+        totalSavings,
         remainingBalance,
         totalEmi,
         totalSubscriptions,

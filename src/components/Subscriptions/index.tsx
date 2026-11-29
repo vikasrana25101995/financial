@@ -19,7 +19,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Tv, Plus, Trash2, Calendar, CreditCard, RefreshCw, Pencil } from 'lucide-react';
 
 export default function SubscriptionsComponent() {
-  const { subscriptions, loading, addSubscription, updateSubscription, deleteSubscription, format } = useSubscriptions();
+  const { subscriptions, loading, addSubscription, updateSubscription, deleteSubscription, currency, format } = useSubscriptions();
   const [open, setOpen] = useState(false);
   const [editingSubscription, setEditingSubscription] = useState<Subscription | null>(null);
   const [formData, setFormData] = useState(() => ({
@@ -163,7 +163,7 @@ export default function SubscriptionsComponent() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div className={styles['subscriptions__form-group']}>
-                  <Label htmlFor="monthly_cost">Billing Cost ($)</Label>
+                  <Label htmlFor="monthly_cost">Billing Cost ({currency})</Label>
                   <Input
                     id="monthly_cost"
                     name="monthly_cost"

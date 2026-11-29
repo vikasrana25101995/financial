@@ -1,21 +1,8 @@
-import {
-  LayoutDashboard,
-  Wallet,
-  Receipt,
-  Tv,
-  TrendingUp,
-  FileText,
-  User,
-  Scale
-} from 'lucide-react';
+import { LayoutDashboard, User } from 'lucide-react';
 
+// Simplified app: add data (voice, screenshot, form) on Home. The other pages still exist in
+// src/app; add their entries back here to show them in the sidebar again.
 export const NAV_ITEMS = [
-  { href: '/', label: 'Dashboard', icon: LayoutDashboard },
-  { href: '/income', label: 'Income', icon: Wallet },
-  { href: '/expenses', label: 'Spends & Expenses', icon: Receipt },
-  { href: '/emi', label: 'EMIs', icon: Scale },
-  { href: '/subscriptions', label: 'Subscriptions', icon: Tv },
-  { href: '/investments', label: 'Investments', icon: TrendingUp },
-  { href: '/reports', label: 'Reports & Analytics', icon: FileText },
+  { href: '/', label: 'Home', icon: LayoutDashboard },
   { href: '/profile', label: 'Profile', icon: User }
 ];

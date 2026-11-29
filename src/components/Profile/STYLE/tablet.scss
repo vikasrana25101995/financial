@@ -1,4 +1,13 @@
-// Tablet specific style overrides
 .profile {
-  // No major overrides needed
+  &__top-grid {
+    grid-template-columns: 3fr 2fr;
+  }
+
+  &__plans-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  &__faqs-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
 }

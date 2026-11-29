@@ -2,25 +2,44 @@
 
 import React, { useState, useEffect } from 'react';
 import { useProfile } from './CORE/hooks';
-import { SUPPORTED_CURRENCIES } from './CORE/constants';
+import { SUPPORTED_CURRENCIES, PRICING_TIERS, FAQS } from './CORE/constants';
 import styles from './STYLE/index.module.scss';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { User } from 'lucide-react';
+import {
+  User,
+  Crown,
+  Sparkles,
+  Check,
+  ShieldCheck,
+  Zap,
+  Globe
+} from 'lucide-react';
 
 export default function ProfileComponent() {
-  const { profile, loading, updateProfile } = useProfile();
+  const {
+    profile,
+    loading,
+    saving,
+    updatingPlan,
+    billingCycle,
+    setBillingCycle,
+    updateProfile,
+    subscribe,
+    format
+  } = useProfile();
+
   const [formData, setFormData] = useState({
     full_name: '',
-    currency: 'USD'
+    currency: 'INR'
   });
 
   useEffect(() => {
     if (profile) {
       setFormData({
-        full_name: profile.full_name,
-        currency: profile.currency
+        full_name: profile.full_name || '',
+        currency: profile.currency || 'INR'
       });
     }
   }, [profile]);
@@ -50,60 +69,234 @@ export default function ProfileComponent() {
     );
   }
 
+  const currentPlanId = profile?.plan || 'Starter';
+  const isStarter = (id: string) => id.toLowerCase() === 'basic' || id.toLowerCase() === 'starter';
+  const currentTier =
+    PRICING_TIERS.find(
+      (t) =>
+        t.id.toLowerCase() === currentPlanId.toLowerCase() ||
+        (isStarter(t.id) && isStarter(currentPlanId))
+    ) || PRICING_TIERS[0];
+
   return (
     <div className={styles.profile}>
       {/* Page Header */}
       <div className={styles.profile__header}>
-        <h1 className={styles.profile__title}>Profile Settings</h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          Manage your personal settings, currency preferences, and default values.
-        </p>
+        <div className={styles['profile__header-top']}>
+          <h1 className={styles.profile__title}>Account & Subscription Settings</h1>
+          <p className={styles.profile__subtitle}>
+            Manage your personal credentials, currency preferences, and membership upgrade tiers.
+          </p>
+          <div className={styles.profile__badges}>
+            <span className={`${styles.profile__badge} ${styles['profile__badge--plan']}`}>
+              <Crown className="h-3.5 w-3.5" />
+              Active Plan: {currentTier.name}
+            </span>
+            <span className={styles.profile__badge}>
+              <Globe className="h-3.5 w-3.5 text-muted-foreground" />
+              Currency: {profile?.currency || 'INR'}
+            </span>
+          </div>
+        </div>
       </div>
 
-      {/* Profile Card */}
-      <div className={styles.profile__card}>
-        <form onSubmit={handleSubmit} className={styles.profile__form}>
-          <div className="flex items-center gap-4 border-b border-border pb-4 mb-2">
-            <div className="h-16 w-16 rounded-full bg-primary/10 flex items-center justify-center text-primary border border-primary/20">
-              <User className="h-8 w-8" />
+      {/* Top Grid: Profile Settings + Active Membership Card */}
+      <div className={styles['profile__top-grid']}>
+        {/* Profile Card */}
+        <div className={styles.profile__card}>
+          <div className={styles['profile__card-title']}>
+            <User className="h-5 w-5 text-amber-500" />
+            <span>Personal Information & Preferences</span>
+          </div>
+
+          <div className={styles['profile__user-banner']}>
+            <div className={styles.profile__avatar}>
+              <User className="h-7 w-7" />
             </div>
-            <div>
-              <h3 className="font-bold text-lg">{formData.full_name || 'Loading Name'}</h3>
-              <p className="text-xs text-muted-foreground">ID: {profile?.id ? `${profile.id.substring(0, 13)}...` : 'Loading...'}</p>
+            <div className={styles['profile__user-info']}>
+              <h3 className={styles['profile__user-name']}>
+                {formData.full_name || 'Personal Account'}
+              </h3>
+              <p className={styles['profile__user-id']}>
+                ID: {profile?.id ? `${profile.id.substring(0, 16)}...` : 'User ID'}
+              </p>
             </div>
           </div>
 
-          <div className={styles['profile__form-group']}>
-            <Label htmlFor="full_name">Full Name</Label>
-            <Input
-              id="full_name"
-              name="full_name"
-              value={formData.full_name}
-              onChange={handleInputChange}
-              required
-            />
-          </div>
+          <form onSubmit={handleSubmit} className={styles.profile__form}>
+            <div className={styles['profile__form-group']}>
+              <Label htmlFor="full_name">Full Name</Label>
+              <Input
+                id="full_name"
+                name="full_name"
+                value={formData.full_name}
+                onChange={handleInputChange}
+                placeholder="Enter your name"
+                required
+                disabled={saving}
+              />
+            </div>
 
-          <div className={styles['profile__form-group']}>
-            <Label htmlFor="currency">Base Currency / Locale</Label>
-            <select
-              id="currency"
-              name="currency"
-              className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              value={formData.currency}
-              onChange={(e) => handleSelectChange('currency', e.target.value)}
-            >
-              {SUPPORTED_CURRENCIES.map(curr => (
-                <option key={curr.code} value={curr.code}>{curr.label}</option>
-              ))}
-            </select>
-            <p className="text-[11px] text-muted-foreground mt-1">
-              Note: Updating currency changes standard display formatting across all charts and ledger entries.
+            <div className={styles['profile__form-group']}>
+              <Label htmlFor="currency">Base Currency / Locale</Label>
+              <select
+                id="currency"
+                name="currency"
+                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                value={formData.currency}
+                onChange={(e) => handleSelectChange('currency', e.target.value)}
+                disabled={saving}
+              >
+                {SUPPORTED_CURRENCIES.map(curr => (
+                  <option key={curr.code} value={curr.code}>{curr.label}</option>
+                ))}
+              </select>
+              <p className={styles['profile__form-help']}>
+                Base currency changes the formatting across ledgers, charts, and budget limits.
+              </p>
+            </div>
+
+            <Button type="submit" className="w-full mt-2" disabled={saving}>
+              {saving ? 'Saving Changes...' : 'Save Profile Settings'}
+            </Button>
+          </form>
+        </div>
+
+        {/* Current Plan Overview Card */}
+        <div className={styles['profile__status-card']}>
+          <div className="flex flex-col gap-3">
+            <div className={styles['profile__status-header']}>
+              <div className="flex flex-col">
+                <span className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">Current Membership</span>
+                <h2 className={styles['profile__status-tier']}>{currentTier.name}</h2>
+              </div>
+              <div className="h-10 w-10 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-500">
+                <Crown className="h-5 w-5" />
+              </div>
+            </div>
+            <p className="text-xs text-muted-foreground leading-relaxed">
+              {currentTier.description}
             </p>
           </div>
 
-          <Button type="submit" className="w-full mt-2">Save Profile Settings</Button>
-        </form>
+          <div className={styles['profile__status-features']}>
+            <span className="text-xs font-semibold text-foreground">Included in your active tier:</span>
+            {currentTier.features.slice(0, 4).map((f, i) => (
+              <div key={i} className={styles['profile__status-item']}>
+                <Check className="h-4 w-4 text-emerald-500 flex-shrink-0" />
+                <span>{f}</span>
+              </div>
+            ))}
+          </div>
+
+          <div className="pt-3 border-t border-amber-500/10 flex items-center justify-between text-xs text-muted-foreground">
+            <span>Status: <strong className="text-emerald-500">Active</strong></span>
+            <a href="#upgrades" className="text-amber-500 font-semibold hover:underline flex items-center gap-1">
+              Change Plan <Zap className="h-3 w-3" />
+            </a>
+          </div>
+        </div>
+      </div>
+
+      {/* UPGRADATION SECTION */}
+      <div id="upgrades" className={styles.profile__upgrades}>
+        <div className={styles['profile__upgrades-header']}>
+          <div className="flex items-center gap-2 text-amber-500 font-semibold text-xs uppercase tracking-wider">
+            <Sparkles className="h-4 w-4" />
+            <span>Membership Upgrades</span>
+          </div>
+          <h2 className={styles['profile__upgrades-title']}>Upgrade Your Financial Workspace</h2>
+          <p className={styles['profile__upgrades-subtitle']}>
+            Scale your personal wealth-building with automated investment sync, multi-currency ledger analytics, and advanced budget calculators.
+          </p>
+
+          {/* Billing Cycle Toggle */}
+          <div className={styles['profile__toggle-container']}>
+            <button
+              type="button"
+              onClick={() => setBillingCycle('Monthly')}
+              className={`${styles['profile__toggle-btn']} ${billingCycle === 'Monthly' ? styles['profile__toggle-btn--active'] : ''}`}
+            >
+              Monthly Billing
+            </button>
+            <button
+              type="button"
+              onClick={() => setBillingCycle('Yearly')}
+              className={`${styles['profile__toggle-btn']} ${billingCycle === 'Yearly' ? styles['profile__toggle-btn--active'] : ''}`}
+            >
+              Yearly Billing
+            </button>
+            <span className={styles.profile__discount}>Save 20%</span>
+          </div>
+        </div>
+
+        {/* Pricing Tiers Grid */}
+        <div className={styles['profile__plans-grid']}>
+          {PRICING_TIERS.map((tier) => {
+            const isCurrent = currentTier.id === tier.id;
+            const price = billingCycle === 'Monthly' ? tier.priceMonthly : tier.priceYearly;
+
+            return (
+              <div
+                key={tier.id}
+                className={`${styles['profile__plan-card']} ${tier.isPopular ? styles['profile__plan-card--popular'] : ''} ${isCurrent ? styles['profile__plan-card--active-plan'] : ''}`}
+              >
+                {tier.badge && (
+                  <span className={styles['profile__plan-badge']}>{tier.badge}</span>
+                )}
+
+                <div className={styles['profile__plan-header']}>
+                  <h3 className={styles['profile__plan-name']}>{tier.name}</h3>
+                  <p className={styles['profile__plan-description']}>{tier.description}</p>
+                </div>
+
+                <div className={styles['profile__price-container']}>
+                  <span className={styles.profile__price}>{format(price)}</span>
+                  <span className={styles.profile__period}>/ month</span>
+                </div>
+
+                {/* Features List */}
+                <div className={styles['profile__features-list']}>
+                  {tier.features.map((feature, idx) => (
+                    <div key={idx} className={styles['profile__feature-item']}>
+                      <Check className="h-4 w-4 text-emerald-500 flex-shrink-0 mt-0.5" />
+                      <span>{feature}</span>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Upgrade / Current Action Button */}
+                {isCurrent ? (
+                  <Button disabled variant="outline" className={styles['profile__plan-btn']}>
+                    ✓ Current Active Plan
+                  </Button>
+                ) : (
+                  <Button
+                    onClick={() => subscribe(tier.id)}
+                    disabled={updatingPlan}
+                    className={`${styles['profile__plan-btn']} ${tier.isPopular ? styles['profile__plan-btn--upgrade'] : ''}`}
+                    variant={tier.isPopular ? 'default' : 'outline'}
+                  >
+                    {updatingPlan ? 'Updating Plan...' : tier.priceMonthly === 0 ? 'Downgrade to Free' : `Upgrade to ${tier.name}`}
+                  </Button>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        {/* FAQs */}
+        <div className={styles.profile__faqs}>
+          <h3 className={styles['profile__faqs-title']}>Frequently Asked Questions</h3>
+          <div className={styles['profile__faqs-grid']}>
+            {FAQS.map((faq, index) => (
+              <div key={index} className={styles['profile__faq-card']}>
+                <h4 className={styles['profile__faq-question']}>{faq.question}</h4>
+                <p className={styles['profile__faq-answer']}>{faq.answer}</p>
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
     </div>
   );

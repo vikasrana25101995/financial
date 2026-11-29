@@ -1,6 +1,6 @@
 export class DashboardActions {
-  formatCurrency(value: number, currency: string = 'USD'): string {
-    return new Intl.NumberFormat('en-US', {
+  formatCurrency(value: number, currency: string = 'INR'): string {
+    return new Intl.NumberFormat(currency === 'INR' ? 'en-IN' : 'en-US', {
       style: 'currency',
       currency: currency,
       minimumFractionDigits: 2,

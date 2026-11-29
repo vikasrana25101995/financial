@@ -1,7 +1,7 @@
 // Desktop-specific style overrides
 .dashboard {
   &__grid {
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(5, 1fr);
   }
 
   &__charts {

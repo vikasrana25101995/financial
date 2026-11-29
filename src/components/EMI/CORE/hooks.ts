@@ -9,7 +9,7 @@ export function useEmi() {
   const [emis, setEmis] = useState<Emi[]>([]);
   const [loading, setLoading] = useState(true);
   const { user } = useAuth();
-  const currency = user?.currency || 'USD';
+  const currency = user?.currency || 'INR';
 
   const service = new EmiService();
   const actions = new EmiActions();

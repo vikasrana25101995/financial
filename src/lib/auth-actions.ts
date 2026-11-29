@@ -2,27 +2,11 @@
 
 import crypto from 'crypto';
 import { cookies } from 'next/headers';
-import { pool } from './db-pool';
+import { db, q, authClient } from './supabase-server';
 
 const SESSION_SECRET = process.env.SESSION_SECRET || 'a-very-long-fallback-secret-key-1234567890';
 
-// Password Hashing Helpers
-function hashPassword(password: string): string {
-  const salt = crypto.randomBytes(16).toString('hex');
-  const hash = crypto.pbkdf2Sync(password, salt, 1000, 64, 'sha512').toString('hex');
-  return `${salt}:${hash}`;
-}
-
-function verifyPassword(password: string, storedHash: string): boolean {
-  try {
-    const [salt, hash] = storedHash.split(':');
-    if (!salt || !hash) return false;
-    const verifyHash = crypto.pbkdf2Sync(password, salt, 1000, 64, 'sha512').toString('hex');
-    return hash === verifyHash;
-  } catch {
-    return false;
-  }
-}
+// Accounts and passwords live in Supabase Auth (auth.users); the app keeps its own signed session cookie.
 
 // Session Token Helpers
 function createSessionToken(userId: string): string {
@@ -64,23 +48,20 @@ export async function getSessionUser() {
     const userId = await getAuthenticatedUserId();
     if (!userId) return null;
 
-    const res = await pool.query(
-      `SELECT u.id, u.email, p.full_name, p.avatar_url, p.currency
-       FROM public.users u
-       JOIN public.profiles p ON u.id = p.id
-       WHERE u.id = $1`,
-      [userId]
-    );
+    const [{ data: authUser }, row] = await Promise.all([
+      db.auth.admin.getUserById(userId),
+      q(db.from('profiles').select('full_name, avatar_url, currency, plan').eq('id', userId).maybeSingle()),
+    ]);
+    const user = authUser?.user;
+    if (!user || !row) return null;
 
-    if (res.rows.length === 0) return null;
-
-    const row = res.rows[0];
     return {
-      id: row.id,
-      email: row.email,
+      id: user.id,
+      email: user.email ?? '',
       fullName: row.full_name,
       avatarUrl: row.avatar_url,
       currency: row.currency,
+      plan: row.plan || 'Basic',
     };
   } catch (error) {
     console.error('Error in getSessionUser:', error);
@@ -90,31 +71,34 @@ export async function getSessionUser() {
 
 export async function signUpAction(email: string, password?: string, fullName?: string) {
   try {
-    const plainPassword = password || 'password123';
+    if (!password) {
+      return { success: false, message: 'Password is required' };
+    }
     const name = fullName || 'New User';
     const emailLower = email.toLowerCase().trim();
 
-    // Check if user exists
-    const checkUser = await pool.query('SELECT id FROM public.users WHERE email = $1', [emailLower]);
-    if (checkUser.rows.length > 0) {
-      return { success: false, message: 'An account with this email already exists' };
+    // Create the Supabase Auth user (pre-confirmed: the app has no email-verification step)
+    const { data: created, error: createError } = await db.auth.admin.createUser({
+      email: emailLower,
+      password,
+      email_confirm: true,
+      user_metadata: { full_name: name },
+    });
+    if (createError || !created.user) {
+      const exists = createError?.code === 'email_exists' || /already/i.test(createError?.message || '');
+      return { success: false, message: exists ? 'An account with this email already exists' : createError?.message || 'Failed to sign up' };
     }
-
-    const passwordHash = hashPassword(plainPassword);
-
-    // Insert user
-    const userInsert = await pool.query(
-      'INSERT INTO public.users (email, password_hash) VALUES ($1, $2) RETURNING id',
-      [emailLower, passwordHash]
-    );
-    const userId = userInsert.rows[0].id;
+    const userId = created.user.id;
 
     // Insert profile
     const avatarUrl = `https://api.dicebear.com/7.x/adventurer/svg?seed=${encodeURIComponent(name)}`;
-    await pool.query(
-      'INSERT INTO public.profiles (id, full_name, avatar_url, currency) VALUES ($1, $2, $3, $4)',
-      [userId, name, avatarUrl, 'USD']
-    );
+    try {
+      await q(db.from('profiles').insert({ id: userId, full_name: name, avatar_url: avatarUrl, currency: 'INR' }));
+    } catch (profileError) {
+      // Don't leave an Auth user without a profile: the email would be taken but the account unusable.
+      await db.auth.admin.deleteUser(userId);
+      throw profileError;
+    }
 
     // Create session cookie
     const token = createSessionToken(userId);
@@ -147,33 +131,20 @@ export async function loginAction(email: string, password?: string) {
   try {
     const emailLower = email.toLowerCase().trim();
 
-    // Get user
-    const res = await pool.query('SELECT id, password_hash FROM public.users WHERE email = $1', [emailLower]);
-    if (res.rows.length === 0) {
-      return { success: false, message: 'Invalid email or password' };
-    }
-
-    const userId = res.rows[0].id;
-    const storedHash = res.rows[0].password_hash;
-
-    // Handle Quick Demo Login without password verification if password is not provided (optional demo mode)
-    const isDemoPasswordless = emailLower === 'demo@antigravity.finance' && !password;
-
-    if (!isDemoPasswordless && password) {
-      const isValid = verifyPassword(password, storedHash);
-      if (!isValid) {
-        return { success: false, message: 'Invalid email or password' };
-      }
-    } else if (!isDemoPasswordless && !password) {
+    if (!password) {
       return { success: false, message: 'Password is required' };
     }
 
+    const { data: signIn, error: signInError } = await authClient().auth.signInWithPassword({ email: emailLower, password });
+    if (signInError || !signIn.user) {
+      return { success: false, message: 'Invalid email or password' };
+    }
+    const userId = signIn.user.id;
+
     // Get profile
-    const profileRes = await pool.query(
-      'SELECT full_name, avatar_url, currency FROM public.profiles WHERE id = $1',
-      [userId]
-    );
-    const profile = profileRes.rows[0] || {};
+    const profile = (await q(
+      db.from('profiles').select('full_name, avatar_url, currency').eq('id', userId).maybeSingle()
+    )) || { full_name: '', avatar_url: '' };
 
     // Create session cookie
     const token = createSessionToken(userId);
@@ -220,8 +191,8 @@ export async function updatePasswordAction(password: string) {
       return { success: false, message: 'Not authenticated' };
     }
 
-    const passwordHash = hashPassword(password);
-    await pool.query('UPDATE public.users SET password_hash = $1 WHERE id = $2', [passwordHash, userId]);
+    const { error } = await db.auth.admin.updateUserById(userId, { password });
+    if (error) throw new Error(error.message);
 
     return { success: true, message: 'Password updated successfully!' };
   } catch (error: any) {

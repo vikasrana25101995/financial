@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { useDailyTracker } from './CORE/hooks';
+import QuickAdd from './QuickAdd';
 import { QUICK_PRESETS } from './CORE/constants';
 import styles from './STYLE/index.module.scss';
 import { Button } from '@/components/ui/button';
@@ -23,11 +24,20 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Coffee, Trash2, ShieldAlert, Pencil } from 'lucide-react';
-import { EXPENSE_CATEGORIES, PAYMENT_METHODS } from '@/components/Expenses/CORE/constants';
-import { toast } from 'sonner';
 
 export default function DailyTrackerComponent() {
-  const { expenses, summary, loading, quickLog, deleteExpense, updateExpense, format } = useDailyTracker();
+  const { 
+    expenses, 
+    summary, 
+    loading, 
+    quickLog, 
+    deleteExpense, 
+    updateExpense, 
+    currency, 
+    format,
+    parseMessage,
+    saveParsedTransaction
+  } = useDailyTracker();
 
   const [editOpen, setEditOpen] = useState(false);
   const [editingExpense, setEditingExpense] = useState<any>(null);
@@ -72,57 +82,29 @@ export default function DailyTrackerComponent() {
     }
   };
 
-  const [customForm, setCustomForm] = useState({
-    name: '',
-    amount: '',
-    category: EXPENSE_CATEGORIES[0],
-    payment_method: PAYMENT_METHODS[2], // Cash/Default
-    merchant: ''
-  });
-
-  const handleCustomSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!customForm.name || !customForm.amount) {
-      toast.error('Name and Amount are required');
-      return;
-    }
-
-    try {
-      await quickLog({
-        name: customForm.name,
-        amount: parseFloat(customForm.amount),
-        category: customForm.category,
-        payment_method: customForm.payment_method,
-        merchant: customForm.merchant,
-        emoji: '📝'
-      });
-
-      setCustomForm({
-        name: '',
-        amount: '',
-        category: EXPENSE_CATEGORIES[0],
-        payment_method: PAYMENT_METHODS[2],
-        merchant: ''
-      });
-    } catch {
-      toast.error('Failed to log custom expense');
-    }
-  };
 
   return (
     <div className={styles['daily-tracker']}>
       {/* Header */}
       <div className={styles['daily-tracker__header']}>
-        <h1 className={styles['daily-tracker__title']}>5-Second Quick Log</h1>
+        <h1 className={styles['daily-tracker__title']}>Daily expenses</h1>
         <p className={styles['daily-tracker__subtitle']}>
-          Log micro-spends instantly by clicking on presets or log a custom transaction on the fly.
+          Speak it, snap it, or type it. Every expense takes a few seconds.
         </p>
       </div>
 
-      {/* Grid of presets and custom quick log form */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 flex flex-col gap-3">
-          <h3 className="text-xs font-semibold text-muted-foreground tracking-wider uppercase">Presets</h3>
+        <div className="lg:col-span-2">
+          <QuickAdd
+            currency={currency}
+            todaySpent={format(summary.today)}
+            parseMessage={parseMessage}
+            saveParsedTransaction={saveParsedTransaction}
+          />
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-xs font-semibold text-muted-foreground tracking-wider uppercase">One-tap presets</h3>
           <div className={styles['daily-tracker__preset-grid']}>
             {QUICK_PRESETS.map((preset) => (
               <button
@@ -136,81 +118,6 @@ export default function DailyTrackerComponent() {
               </button>
             ))}
           </div>
-        </div>
-
-        <div className="bg-card border border-border rounded-xl p-5 flex flex-col gap-4 shadow-sm h-fit">
-          <h3 className="text-sm font-semibold text-muted-foreground tracking-wider uppercase border-b border-border pb-2">
-            📝 Log Custom Spend
-          </h3>
-          <form onSubmit={handleCustomSubmit} className="flex flex-col gap-3">
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="custom-name" className="text-xs">Title</Label>
-              <Input
-                id="custom-name"
-                placeholder="e.g. Bus Fare, Parking"
-                value={customForm.name}
-                onChange={(e) => setCustomForm(prev => ({ ...prev, name: e.target.value }))}
-                required
-                className="h-9 text-sm"
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="custom-amount" className="text-xs">Amount ($)</Label>
-                <Input
-                  id="custom-amount"
-                  type="number"
-                  step="0.01"
-                  placeholder="0.00"
-                  value={customForm.amount}
-                  onChange={(e) => setCustomForm(prev => ({ ...prev, amount: e.target.value }))}
-                  required
-                  className="h-9 text-sm"
-                />
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="custom-payment" className="text-xs">Payment</Label>
-                <select
-                  id="custom-payment"
-                  className="flex h-9 w-full rounded-md border border-input bg-background px-2.5 py-1.5 text-xs ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  value={customForm.payment_method}
-                  onChange={(e) => setCustomForm(prev => ({ ...prev, payment_method: e.target.value }))}
-                >
-                  {PAYMENT_METHODS.map(pm => (
-                    <option key={pm} value={pm}>{pm}</option>
-                  ))}
-                </select>
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="custom-category" className="text-xs">Category</Label>
-                <select
-                  id="custom-category"
-                  className="flex h-9 w-full rounded-md border border-input bg-background px-2.5 py-1.5 text-xs ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  value={customForm.category}
-                  onChange={(e) => setCustomForm(prev => ({ ...prev, category: e.target.value }))}
-                >
-                  {EXPENSE_CATEGORIES.map(cat => (
-                    <option key={cat} value={cat}>{cat}</option>
-                  ))}
-                </select>
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="custom-merchant" className="text-xs">Merchant</Label>
-                <Input
-                  id="custom-merchant"
-                  placeholder="e.g. Metro"
-                  value={customForm.merchant}
-                  onChange={(e) => setCustomForm(prev => ({ ...prev, merchant: e.target.value }))}
-                  className="h-9 text-sm"
-                />
-              </div>
-            </div>
-            <Button type="submit" size="sm" className="mt-2 w-full h-9">
-              Log Expense
-            </Button>
-          </form>
         </div>
       </div>
 
@@ -325,7 +232,7 @@ export default function DailyTrackerComponent() {
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="grid gap-2">
-                <Label htmlFor="edit-amount">Amount ($)</Label>
+                <Label htmlFor="edit-amount">Amount ({currency})</Label>
                 <Input
                   id="edit-amount"
                   type="number"

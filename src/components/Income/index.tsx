@@ -26,7 +26,7 @@ import {
 import { Plus, Trash2, Calendar, Wallet } from 'lucide-react';
 
 export default function IncomeComponent() {
-  const { incomes, loading, addIncome, deleteIncome, format } = useIncome();
+  const { incomes, loading, addIncome, deleteIncome, currency, format } = useIncome();
   const [open, setOpen] = useState(false);
   const [formData, setFormData] = useState({
     title: '',
@@ -105,7 +105,7 @@ export default function IncomeComponent() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div className={styles['income__form-group']}>
-                  <Label htmlFor="amount">Amount ($)</Label>
+                  <Label htmlFor="amount">Amount ({currency})</Label>
                   <Input
                     id="amount"
                     name="amount"

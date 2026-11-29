@@ -10,7 +10,7 @@ export function useInvestments() {
   const [investments, setInvestments] = useState<Investment[]>([]);
   const [loading, setLoading] = useState(true);
   const { user } = useAuth();
-  const currency = user?.currency || 'USD';
+  const currency = user?.currency || 'INR';
 
   const service = new InvestmentsService();
   const actions = new InvestmentsActions();

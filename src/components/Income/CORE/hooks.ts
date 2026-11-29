@@ -9,7 +9,7 @@ export function useIncome() {
   const [incomes, setIncomes] = useState<Income[]>([]);
   const [loading, setLoading] = useState(true);
   const { user } = useAuth();
-  const currency = user?.currency || 'USD';
+  const currency = user?.currency || 'INR';
 
   const service = new IncomeService();
   const actions = new IncomeActions();
@@ -60,6 +60,8 @@ export function useIncome() {
 
   useEffect(() => {
     loadIncomes();
+    window.addEventListener('pf_data_updated', loadIncomes);
+    return () => window.removeEventListener('pf_data_updated', loadIncomes);
   }, []);
 
   return {

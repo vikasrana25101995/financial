@@ -6,6 +6,7 @@ export interface Profile {
   full_name: string;
   avatar_url: string;
   currency: string;
+  plan: string;
 }
 
 export interface Income {
@@ -81,6 +82,14 @@ export interface SavingsGoal {
   current_saved: number;
   target_date: string;
   notes?: string;
+}
+
+export interface SavingsContribution {
+  id: string;
+  goal_id: string;
+  amount: number;
+  source: string;
+  date: string;
 }
 
 export interface Investment {

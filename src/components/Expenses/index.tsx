@@ -2,8 +2,9 @@
 
 import React, { useState, useMemo } from 'react';
 import { useExpenses } from './CORE/hooks';
+import QuickAdd from '@/components/DailyTracker/QuickAdd';
+import { parseTransaction, saveParsedTransaction } from '@/components/DailyTracker/CORE/hooks';
 import { EXPENSE_CATEGORIES, PAYMENT_METHODS } from './CORE/constants';
-import { QUICK_PRESETS } from '@/components/DailyTracker/CORE/constants';
 import styles from './STYLE/index.module.scss';
 import {
   Dialog,
@@ -24,9 +25,8 @@ import {
   TableHeader,
   TableRow
 } from '@/components/ui/table';
-import { Plus, Trash2, Search, AlertTriangle, Pencil, CalendarDays, Sparkles, Receipt } from 'lucide-react';
+import { Plus, Trash2, Search, AlertTriangle, Pencil, CalendarDays } from 'lucide-react';
 import { Expense } from './CORE/types';
-import { toast } from 'sonner';
 
 export default function ExpensesComponent() {
   const {
@@ -45,6 +45,7 @@ export default function ExpensesComponent() {
     addExpense,
     updateExpense,
     deleteExpense,
+    currency,
     format
   } = useExpenses();
 
@@ -53,15 +54,6 @@ export default function ExpensesComponent() {
   
   // Period filter tab state: 'weekly' | 'monthly' | 'yearly' | 'all'
   const [activeTab, setActiveTab] = useState<'weekly' | 'monthly' | 'yearly' | 'upcoming' | 'all'>('all');
-
-  // Manual Custom quick log form state
-  const [customForm, setCustomForm] = useState({
-    name: '',
-    amount: '',
-    category: EXPENSE_CATEGORIES[0],
-    payment_method: PAYMENT_METHODS[2], // Cash
-    merchant: ''
-  });
 
   const [formData, setFormData] = useState({
     name: '',
@@ -249,63 +241,6 @@ export default function ExpensesComponent() {
     }
   };
 
-  const handleQuickLog = async (preset: typeof QUICK_PRESETS[0]) => {
-    try {
-      await addExpense({
-        name: preset.name,
-        amount: preset.amount,
-        category: preset.category,
-        date: new Date().toISOString().split('T')[0],
-        payment_method: preset.payment_method,
-        merchant: preset.merchant,
-        notes: 'Logged instantly via presets.',
-        tags: ['quick-spend', preset.name.toLowerCase()],
-        is_recurring: false
-      });
-      toast.success(`Logged ${preset.emoji} ${preset.name} of ${format(preset.amount)}!`);
-    } catch {
-      toast.error('Failed to log preset spend');
-    }
-  };
-
-  const handleCustomSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!customForm.name || !customForm.amount) {
-      toast.error('Name and Amount are required');
-      return;
-    }
-
-    const payload: any = {
-      name: customForm.name,
-      amount: parseFloat(customForm.amount),
-      category: customForm.category,
-      date: new Date().toISOString().split('T')[0],
-      payment_method: customForm.payment_method,
-      merchant: customForm.merchant,
-      notes: 'Custom transaction logged via unified dashboard.',
-      tags: ['quick-spend'],
-      is_recurring: false
-    };
-
-    if (customForm.category === 'Investment') {
-      payload.investment_type = 'Stock';
-      payload.current_value = parseFloat(customForm.amount);
-    }
-
-    const success = await addExpense(payload);
-
-    if (success) {
-      setCustomForm({
-        name: '',
-        amount: '',
-        category: EXPENSE_CATEGORIES[0],
-        payment_method: PAYMENT_METHODS[2],
-        merchant: ''
-      });
-      toast.success('Custom spend logged successfully');
-    }
-  };
-
   return (
     <div className={styles.expenses}>
       {/* Page Header */}
@@ -341,7 +276,7 @@ export default function ExpensesComponent() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div className={styles['expenses__form-group']}>
-                  <Label htmlFor="amount">Amount ($)</Label>
+                  <Label htmlFor="amount">Amount ({currency})</Label>
                   <Input
                     id="amount"
                     name="amount"
@@ -417,7 +352,7 @@ export default function ExpensesComponent() {
                     </select>
                   </div>
                   <div className={styles['expenses__form-group']}>
-                    <Label htmlFor="current_value" className="text-blue-500 dark:text-blue-400 font-semibold text-xs">Current Value ($)</Label>
+                    <Label htmlFor="current_value" className="text-blue-500 dark:text-blue-400 font-semibold text-xs">Current Value ({currency})</Label>
                     <Input
                       id="current_value"
                       name="current_value"
@@ -479,105 +414,13 @@ export default function ExpensesComponent() {
         </Dialog>
       </div>
 
-      {/* Unification Section: Presets Quick Log & Custom Spend */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 bg-muted/10 p-5 rounded-2xl border border-border mb-6">
-        {/* Left Column: Quick presets */}
-        <div className="lg:col-span-2 flex flex-col gap-3">
-          <div className="flex items-center gap-2 border-b border-border pb-2 mb-1">
-            <Sparkles className="h-4 w-4 text-amber-500" />
-            <h3 className="text-sm font-semibold text-foreground tracking-wide uppercase">5-Second Quick Presets</h3>
-          </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-            {QUICK_PRESETS.map((preset) => (
-              <button
-                key={preset.name}
-                onClick={() => handleQuickLog(preset)}
-                className="bg-card hover:bg-muted/50 border border-border rounded-xl p-3.5 flex flex-col items-center gap-1.5 transition-all active:scale-[0.97]"
-              >
-                <span className="text-2xl">{preset.emoji}</span>
-                <span className="text-xs font-semibold">{preset.name}</span>
-                <span className="text-[10px] text-muted-foreground">{format(preset.amount)}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Right Column: Custom quick logger form */}
-        <div className="bg-card border border-border rounded-xl p-4.5 flex flex-col gap-3.5 shadow-sm">
-          <div className="flex items-center gap-2 border-b border-border pb-2">
-            <Receipt className="h-4 w-4 text-primary" />
-            <h3 className="text-sm font-semibold text-foreground tracking-wide uppercase">Log Custom Daily Spend</h3>
-          </div>
-          <form onSubmit={handleCustomSubmit} className="flex flex-col gap-2.5">
-            <div className="flex flex-col gap-1">
-              <Label htmlFor="custom-name" className="text-[10px] uppercase font-semibold text-muted-foreground">Title</Label>
-              <Input
-                id="custom-name"
-                placeholder="Bus fare, parking..."
-                value={customForm.name}
-                onChange={(e) => setCustomForm(prev => ({ ...prev, name: e.target.value }))}
-                required
-                className="h-8 text-xs"
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-2.5">
-              <div className="flex flex-col gap-1">
-                <Label htmlFor="custom-amount" className="text-[10px] uppercase font-semibold text-muted-foreground">Amount ($)</Label>
-                <Input
-                  id="custom-amount"
-                  type="number"
-                  step="0.01"
-                  placeholder="0.00"
-                  value={customForm.amount}
-                  onChange={(e) => setCustomForm(prev => ({ ...prev, amount: e.target.value }))}
-                  required
-                  className="h-8 text-xs"
-                />
-              </div>
-              <div className="flex flex-col gap-1">
-                <Label htmlFor="custom-payment" className="text-[10px] uppercase font-semibold text-muted-foreground">Payment</Label>
-                <select
-                  id="custom-payment"
-                  className="flex h-8 w-full rounded-md border border-input bg-background px-2 py-1 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  value={customForm.payment_method}
-                  onChange={(e) => setCustomForm(prev => ({ ...prev, payment_method: e.target.value }))}
-                >
-                  {PAYMENT_METHODS.map(pm => (
-                    <option key={pm} value={pm}>{pm}</option>
-                  ))}
-                </select>
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-2.5">
-              <div className="flex flex-col gap-1">
-                <Label htmlFor="custom-category" className="text-[10px] uppercase font-semibold text-muted-foreground">Category</Label>
-                <select
-                  id="custom-category"
-                  className="flex h-8 w-full rounded-md border border-input bg-background px-2 py-1 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  value={customForm.category}
-                  onChange={(e) => setCustomForm(prev => ({ ...prev, category: e.target.value }))}
-                >
-                  {EXPENSE_CATEGORIES.map(cat => (
-                    <option key={cat} value={cat}>{cat}</option>
-                  ))}
-                </select>
-              </div>
-              <div className="flex flex-col gap-1">
-                <Label htmlFor="custom-merchant" className="text-[10px] uppercase font-semibold text-muted-foreground">Merchant</Label>
-                <Input
-                  id="custom-merchant"
-                  placeholder="Uber, Shell..."
-                  value={customForm.merchant}
-                  onChange={(e) => setCustomForm(prev => ({ ...prev, merchant: e.target.value }))}
-                  className="h-8 text-xs"
-                />
-              </div>
-            </div>
-            <Button type="submit" size="sm" className="mt-1 w-full h-8 text-xs">
-              Log spend
-            </Button>
-          </form>
-        </div>
+      <div className="mb-6 max-w-2xl">
+        <QuickAdd
+          currency={currency}
+          todaySpent={format(stats.today)}
+          parseMessage={parseTransaction}
+          saveParsedTransaction={(t) => saveParsedTransaction(t, currency)}
+        />
       </div>
 
       {/* Stats summaries Row */}

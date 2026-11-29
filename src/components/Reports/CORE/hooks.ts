@@ -9,7 +9,7 @@ export function useReports() {
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const { user } = useAuth();
-  const currency = user?.currency || 'USD';
+  const currency = user?.currency || 'INR';
 
   const service = new ReportsService();
   const actions = new ReportsActions();

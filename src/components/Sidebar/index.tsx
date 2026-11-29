@@ -42,7 +42,7 @@ export default function Sidebar() {
         {/* Sidebar Header */}
         <div className={styles.sidebar__header}>
           <Link href="/" className={styles.sidebar__logo} onClick={closeMobileMenu}>
-            🪙 AntiGravity Finance
+            🪙 Finance
           </Link>
         </div>
 

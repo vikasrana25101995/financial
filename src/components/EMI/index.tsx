@@ -18,11 +18,15 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
 import { Checkbox } from '@/components/ui/checkbox';
-import { CreditCard, Plus, Bell, ArrowRight, Pencil, Trash2 } from 'lucide-react';
+import { CreditCard, Plus, Bell, ArrowRight, Pencil, Trash2, Scale } from 'lucide-react';
 
 export default function EmiComponent() {
-  const { emis, loading, addEmi, updateEmi, deleteEmi, payEmi, format } = useEmi();
+  const { emis, loading, addEmi, updateEmi, deleteEmi, payEmi, currency, format } = useEmi();
   const [open, setOpen] = useState(false);
+
+  const totalEmiPerMonth = emis
+    .filter(item => item.status === 'Active')
+    .reduce((acc, curr) => acc + Number(curr.monthly_emi), 0);
   const [payOpen, setPayOpen] = useState<string | null>(null);
   const [payAmount, setPayAmount] = useState('');
   const [editingEmi, setEditingEmi] = useState<Emi | null>(null);
@@ -214,7 +218,7 @@ export default function EmiComponent() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div className={styles['emi__form-group']}>
-                  <Label htmlFor="principal_amount">Principal Principal ($)</Label>
+                  <Label htmlFor="principal_amount">Principal Amount ({currency})</Label>
                   <Input
                     id="principal_amount"
                     name="principal_amount"
@@ -242,7 +246,7 @@ export default function EmiComponent() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div className={styles['emi__form-group']}>
-                  <Label htmlFor="monthly_emi">Monthly EMI ($)</Label>
+                  <Label htmlFor="monthly_emi">Monthly EMI ({currency})</Label>
                   <Input
                     id="monthly_emi"
                     name="monthly_emi"
@@ -254,7 +258,7 @@ export default function EmiComponent() {
                   />
                 </div>
                 <div className={styles['emi__form-group']}>
-                  <Label htmlFor="remaining_balance">Remaining Principal ($)</Label>
+                  <Label htmlFor="remaining_balance">Remaining Principal ({currency})</Label>
                   <Input
                     id="remaining_balance"
                     name="remaining_balance"
@@ -352,6 +356,24 @@ export default function EmiComponent() {
         </Dialog>
       </div>
 
+      {/* Summary Stats Card */}
+      {!loading && emis.length > 0 && (
+        <div className="bg-card border border-border rounded-xl p-4.5 mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 shadow-sm">
+          <div className="flex items-center gap-3">
+            <div className="p-3 rounded-lg bg-red-500/10 text-red-600 dark:text-red-400">
+              <Scale className="h-6 w-6" />
+            </div>
+            <div>
+              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Total Monthly EMI Commitment</p>
+              <h2 className="text-2xl font-bold text-foreground mt-0.5">{format(totalEmiPerMonth)}</h2>
+            </div>
+          </div>
+          <div className="text-xs text-muted-foreground sm:text-right">
+            Active loans commitment that deducts from remaining balance per month.
+          </div>
+        </div>
+      )}
+
       {/* EMI Grid Listing */}
       <div className={styles.emi__grid}>
         {loading ? (
@@ -438,7 +460,7 @@ export default function EmiComponent() {
                       </DialogHeader>
                       <form onSubmit={(e) => handlePaymentSubmit(e, item.id)} className="space-y-4 py-2">
                         <div className="space-y-2">
-                          <Label htmlFor="pay_amount">Repayment Amount ($)</Label>
+                          <Label htmlFor="pay_amount">Repayment Amount ({currency})</Label>
                           <Input
                             id="pay_amount"
                             type="number"
