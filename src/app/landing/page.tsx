@@ -327,7 +327,7 @@ export default function LandingPage() {
             ))}
           </div>
           <p className="mt-8 flex items-center justify-center gap-2 text-sm text-slate-500">
-            <Lock className="h-4 w-4" /> Payments are processed securely by Stripe. Prices in USD.
+            <Lock className="h-4 w-4" /> Payments are processed securely by Razorpay. Prices in USD.
           </p>
         </div>
       </section>

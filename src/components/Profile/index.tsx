@@ -24,7 +24,8 @@ export default function ProfileComponent() {
     saving,
     updatingPlan,
     updateProfile,
-    goToBilling,
+    subscribe,
+    cancel,
     format
   } = useProfile();
 
@@ -193,11 +194,11 @@ export default function ProfileComponent() {
             {isPaying ? (
               <button
                 type="button"
-                onClick={() => goToBilling()}
+                onClick={cancel}
                 disabled={updatingPlan}
-                className="text-amber-500 font-semibold hover:underline flex items-center gap-1"
+                className="text-muted-foreground font-semibold hover:underline"
               >
-                Manage billing <Zap className="h-3 w-3" />
+                Cancel subscription
               </button>
             ) : (
               <a href="#upgrades" className="text-amber-500 font-semibold hover:underline flex items-center gap-1">
@@ -263,14 +264,13 @@ export default function ProfileComponent() {
                   </Button>
                 ) : (
                   <Button
-                    // Paying users switch or cancel in the Stripe portal; free users go to Checkout.
-                    onClick={() => goToBilling(isPaying ? undefined : tier.id)}
+                    onClick={() => (tier.priceMonthly === 0 ? cancel() : subscribe(tier.id))}
                     disabled={updatingPlan}
                     className={`${styles['profile__plan-btn']} ${tier.isPopular ? styles['profile__plan-btn--upgrade'] : ''}`}
                     variant={tier.isPopular ? 'default' : 'outline'}
                   >
                     {updatingPlan
-                      ? 'Opening secure checkout...'
+                      ? 'Please wait...'
                       : tier.priceMonthly === 0
                         ? 'Downgrade to Free'
                         : isPaying

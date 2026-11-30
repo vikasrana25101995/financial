@@ -2,8 +2,26 @@ import { useState, useEffect, useCallback } from 'react';
 import { ProfileService } from './services';
 import { ProfileActions } from './actions';
 import { Profile, ProfileFormData } from './types';
-import { startCheckout, openBillingPortal } from '@/lib/billing-actions';
+import { startCheckout, cancelPlan, refreshPlan } from '@/lib/billing-actions';
 import { toast } from 'sonner';
+
+declare global {
+  interface Window {
+    Razorpay: new (options: Record<string, unknown>) => { open(): void };
+  }
+}
+
+// Razorpay's checkout popup ships only as a hosted script; load it the first time it's needed.
+function loadRazorpayScript(): Promise<void> {
+  if (window.Razorpay) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    s.onload = () => resolve();
+    s.onerror = () => reject(new Error('Could not load Razorpay checkout. Check your connection.'));
+    document.body.appendChild(s);
+  });
+}
 
 export function useProfile() {
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -46,14 +64,51 @@ export function useProfile() {
     }
   };
 
-  // Leaves the page: Stripe Checkout for a first subscription, the Stripe portal to switch or cancel.
-  const goToBilling = async (planId?: string) => {
+  const fail = (e: unknown) => {
+    toast.error(e instanceof Error ? e.message : 'Billing is unavailable right now. Please try again.');
+    setUpdatingPlan(false);
+  };
+
+  const planChanged = async (message: string) => {
+    toast.success(message);
+    await loadProfile(true);
+    actions.notifyUpdate();
+    setUpdatingPlan(false);
+  };
+
+  // New subscribers pay in Razorpay's checkout popup; existing subscribers switch plan directly.
+  const subscribe = async (planId: string) => {
     try {
       setUpdatingPlan(true);
-      window.location.href = planId ? await startCheckout(planId) : await openBillingPortal();
+      const res = await startCheckout(planId);
+      if (res.kind === 'changed') return planChanged(res.message);
+
+      await loadRazorpayScript();
+      new window.Razorpay({
+        key: res.keyId,
+        subscription_id: res.subscriptionId,
+        name: 'AntiGravity Finance',
+        description: `${planId} plan`,
+        prefill: { name: res.name, email: res.email },
+        theme: { color: '#059669' },
+        handler: async () => {
+          await refreshPlan();
+          planChanged(`Payment received. Welcome to ${planId}!`);
+        },
+        modal: { ondismiss: () => setUpdatingPlan(false) },
+      }).open();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Could not open billing. Please try again.');
-      setUpdatingPlan(false);
+      fail(e);
+    }
+  };
+
+  const cancel = async () => {
+    if (!window.confirm('Cancel your subscription? You keep your plan until the end of the period you paid for.')) return;
+    try {
+      setUpdatingPlan(true);
+      planChanged(await cancelPlan());
+    } catch (e) {
+      fail(e);
     }
   };
 
@@ -63,22 +118,13 @@ export function useProfile() {
   useEffect(() => {
     loadProfile();
 
-    const checkout = new URLSearchParams(window.location.search).get('checkout');
-    if (checkout === 'success') toast.success('Payment received! Your plan will update in a few seconds.');
-    if (checkout) window.history.replaceState(null, '', '/profile');
-    // The webhook can land just after Stripe redirects back, so refresh once more.
-    const refresh = checkout === 'success' ? setTimeout(() => loadProfile(true), 4000) : undefined;
-
     const handleDataUpdate = () => {
       loadProfile(true);
     };
 
     if (typeof window !== 'undefined') {
       window.addEventListener('pf_data_updated', handleDataUpdate);
-      return () => {
-        clearTimeout(refresh);
-        window.removeEventListener('pf_data_updated', handleDataUpdate);
-      };
+      return () => window.removeEventListener('pf_data_updated', handleDataUpdate);
     }
   }, [loadProfile]);
 
@@ -88,7 +134,8 @@ export function useProfile() {
     saving,
     updatingPlan,
     updateProfile: handleUpdateProfile,
-    goToBilling,
+    subscribe,
+    cancel,
     format
   };
 }

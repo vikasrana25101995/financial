@@ -59,7 +59,7 @@ export const PRICING_TIERS: PricingTier[] = [
 export const FAQS: FAQItem[] = [
   {
     question: 'Can I change or cancel my plan anytime?',
-    answer: 'Yes. Upgrade, switch or cancel any time from your profile. Billing is handled securely by Stripe.'
+    answer: 'Yes. Upgrade, switch or cancel any time from your profile. Payments are handled securely by Razorpay.'
   },
   {
     question: 'Is my financial data secure?',

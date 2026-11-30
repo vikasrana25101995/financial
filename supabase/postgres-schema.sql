@@ -149,6 +149,8 @@ ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS plan TEXT DEFAULT 'Basic' N
 ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS onboarding_completed BOOLEAN DEFAULT FALSE NOT NULL;
 -- Stripe Customer id; only the server (billing actions, webhook) writes it and profiles.plan.
 ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS stripe_customer_id TEXT UNIQUE;
+-- Latest Razorpay subscription (sub_...); the webhook finds the user through it.
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS razorpay_subscription_id TEXT UNIQUE;
 
 CREATE TABLE IF NOT EXISTS public.allocations (
     user_id UUID REFERENCES public.profiles(id) ON DELETE CASCADE PRIMARY KEY,

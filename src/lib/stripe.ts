@@ -1,5 +1,8 @@
 import Stripe from 'stripe';
 
+// Not wired up yet: payments run on Razorpay (src/lib/razorpay.ts). Kept for adding Stripe later;
+// the Stripe Checkout/Portal actions that used this are in git history (commit 845b616).
+
 // Server-only. Created on first use so `next build` works without the secret set.
 let client: Stripe | undefined;
 export function stripe(): Stripe {
