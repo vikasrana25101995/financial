@@ -1,7 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import { ProfileService } from './services';
 import { ProfileActions } from './actions';
-import { Profile, ProfileFormData, BillingCycle } from './types';
+import { Profile, ProfileFormData } from './types';
+import { startCheckout, openBillingPortal } from '@/lib/billing-actions';
 import { toast } from 'sonner';
 
 export function useProfile() {
@@ -9,7 +10,6 @@ export function useProfile() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [updatingPlan, setUpdatingPlan] = useState(false);
-  const [billingCycle, setBillingCycle] = useState<BillingCycle>('Monthly');
 
   const service = new ProfileService();
   const actions = new ProfileActions();
@@ -46,34 +46,28 @@ export function useProfile() {
     }
   };
 
-  const handleSubscribe = async (planId: string) => {
+  // Leaves the page: Stripe Checkout for a first subscription, the Stripe portal to switch or cancel.
+  const goToBilling = async (planId?: string) => {
     try {
       setUpdatingPlan(true);
-      const updated = await service.updateSubscriptionPlan(planId);
-      setProfile(updated);
-      toast.success(`Plan updated successfully to ${planId}!`);
-      actions.notifyUpdate();
-      return true;
+      window.location.href = planId ? await startCheckout(planId) : await openBillingPortal();
     } catch (e) {
-      toast.error('Failed to update subscription plan');
-      return false;
-    } finally {
+      toast.error(e instanceof Error ? e.message : 'Could not open billing. Please try again.');
       setUpdatingPlan(false);
     }
   };
 
-  const format = (value: number) => {
-    const curr = profile?.currency || 'INR';
-    return new Intl.NumberFormat(curr === 'INR' ? 'en-IN' : 'en-US', {
-      style: 'currency',
-      currency: curr,
-      minimumFractionDigits: value % 1 === 0 ? 0 : 2,
-      maximumFractionDigits: 2
-    }).format(value);
-  };
+  // Plan prices are USD whatever currency the user tracks their money in.
+  const format = (value: number) => `$${value}`;
 
   useEffect(() => {
     loadProfile();
+
+    const checkout = new URLSearchParams(window.location.search).get('checkout');
+    if (checkout === 'success') toast.success('Payment received! Your plan will update in a few seconds.');
+    if (checkout) window.history.replaceState(null, '', '/profile');
+    // The webhook can land just after Stripe redirects back, so refresh once more.
+    const refresh = checkout === 'success' ? setTimeout(() => loadProfile(true), 4000) : undefined;
 
     const handleDataUpdate = () => {
       loadProfile(true);
@@ -81,7 +75,10 @@ export function useProfile() {
 
     if (typeof window !== 'undefined') {
       window.addEventListener('pf_data_updated', handleDataUpdate);
-      return () => window.removeEventListener('pf_data_updated', handleDataUpdate);
+      return () => {
+        clearTimeout(refresh);
+        window.removeEventListener('pf_data_updated', handleDataUpdate);
+      };
     }
   }, [loadProfile]);
 
@@ -90,10 +87,8 @@ export function useProfile() {
     loading,
     saving,
     updatingPlan,
-    billingCycle,
-    setBillingCycle,
     updateProfile: handleUpdateProfile,
-    subscribe: handleSubscribe,
+    goToBilling,
     format
   };
 }

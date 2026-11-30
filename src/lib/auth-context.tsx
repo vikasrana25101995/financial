@@ -95,8 +95,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (loading) return;
 
     const isAuthRoute = pathname?.startsWith('/auth');
+    // Logged-out visitors see the landing page at / (see app/page.tsx).
+    const isPublic = isAuthRoute || pathname === '/' || pathname === '/landing';
 
-    if (!user && !isAuthRoute) {
+    if (!user && !isPublic) {
       router.push('/auth/login');
     } else if (user && isAuthRoute) {
       router.push('/');

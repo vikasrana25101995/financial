@@ -147,6 +147,8 @@ CREATE TABLE IF NOT EXISTS public.bills (
 -- Columns and tables the app used to create at runtime (supabase-js can't run DDL)
 ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS plan TEXT DEFAULT 'Basic' NOT NULL;
 ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS onboarding_completed BOOLEAN DEFAULT FALSE NOT NULL;
+-- Stripe Customer id; only the server (billing actions, webhook) writes it and profiles.plan.
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS stripe_customer_id TEXT UNIQUE;
 
 CREATE TABLE IF NOT EXISTS public.allocations (
     user_id UUID REFERENCES public.profiles(id) ON DELETE CASCADE PRIMARY KEY,
@@ -211,3 +213,14 @@ ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT ALL ON SEQUENC
 
 -- Make the Data API pick up the new tables right away.
 NOTIFY pgrst, 'reload schema';
+
+-- Lock every table to the server. The app only reads/writes with the service_role key (which
+-- bypasses RLS); with RLS on and no policies, the public anon/publishable key can't touch data,
+-- e.g. can't set its own profiles.plan without paying.
+DO $$
+DECLARE t TEXT;
+BEGIN
+  FOR t IN SELECT tablename FROM pg_tables WHERE schemaname = 'public' LOOP
+    EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', t);
+  END LOOP;
+END $$;

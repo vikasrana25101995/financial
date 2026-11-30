@@ -204,20 +204,6 @@ export async function getProfile() {
   };
 }
 
-export async function updateSubscriptionPlan(plan: string) {
-  const userId = await getUserId();
-  const row: any = await q(
-    db.from('profiles').update({ plan }).eq('id', userId).select('id, full_name, avatar_url, currency, plan').single()
-  );
-  return {
-    id: row.id,
-    full_name: row.full_name,
-    avatar_url: row.avatar_url,
-    currency: row.currency,
-    plan: row.plan
-  };
-}
-
 export async function updateProfile(profile: any) {
   const userId = await getUserId();
   const fields = defined({

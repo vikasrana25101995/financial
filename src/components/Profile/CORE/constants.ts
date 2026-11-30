@@ -10,59 +10,56 @@ export const SUPPORTED_CURRENCIES = [
   { code: 'JPY', label: 'JPY (¥) - Japanese Yen' }
 ];
 
+// Prices are in USD. Paid plan ids must match the keys in src/lib/stripe.ts.
 export const PRICING_TIERS: PricingTier[] = [
   {
     id: 'Starter',
-    name: 'Starter Plan',
+    name: 'Starter',
     priceMonthly: 0,
-    priceYearly: 0,
-    description: 'Essential tracking tools for individuals starting their financial planning journey.',
+    description: 'Everything you need to start tracking where your money goes.',
     features: [
-      'Track Income & Spends',
-      'Basic dashboard overview metrics',
-      'Unified database synchronization',
-      'Default currency preferences',
+      'Income & expense tracking',
+      'Quick add by voice, photo or form',
+      'Dashboard overview',
+      'Any currency',
     ]
   },
   {
     id: 'Pro',
-    name: 'Pro Premium',
-    priceMonthly: 9.99,
-    priceYearly: 7.99,
-    description: 'Dynamic planning tools, calculators, and automated sync for power budgeters.',
+    name: 'Pro',
+    priceMonthly: 9,
+    description: 'Plan ahead and know what you can safely spend.',
     features: [
-      'Everything in Basic Plan',
-      'Detailed Savings Goals planner',
-      'Accumulated & Idle Cash tracking',
-      'Real-time Investments portfolio sync',
-      'Total monthly active EMI commitment tracking',
-      'Advanced multi-column dashboard analytics',
+      'Everything in Starter',
+      '6-week money plan',
+      '"Can I afford this?" checker',
+      'Savings goals & future purchases',
+      'EMI and subscription tracking',
     ],
     isPopular: true,
-    badge: 'Popular Choice'
+    badge: 'Most popular'
   },
   {
-    id: 'Enterprise',
-    name: 'Enterprise Elite',
-    priceMonthly: 29.99,
-    priceYearly: 23.99,
-    description: 'Uncapped analytics, multi-entity portfolio sync, and dedicated priority support.',
+    id: 'Premium',
+    name: 'Premium',
+    priceMonthly: 20,
+    description: 'The full toolkit, with AI insights and deeper reports.',
     features: [
-      'Everything in Pro Premium',
-      'Multi-currency profile switching',
-      'Advanced reports PDF/CSV exports',
-      'Custom budget categories & threshold alerts',
-      'Dedicated financial account manager',
-      '99.9% database availability SLA',
+      'Everything in Pro',
+      'AI money insights',
+      'Investments & debt tracking',
+      'Detailed reports',
+      'Auto-import from bank SMS',
+      'Priority support',
     ],
-    badge: 'Ultimate Power'
+    badge: 'Best value'
   }
 ];
 
 export const FAQS: FAQItem[] = [
   {
     question: 'Can I change or cancel my plan anytime?',
-    answer: 'Yes! You can upgrade, downgrade, or cancel your subscription at any time right from your profile. Changes take effect immediately.'
+    answer: 'Yes. Upgrade, switch or cancel any time from your profile. Billing is handled securely by Stripe.'
   },
   {
     question: 'Is my financial data secure?',
@@ -71,9 +68,5 @@ export const FAQS: FAQItem[] = [
   {
     question: 'Do you offer a money-back guarantee?',
     answer: 'Yes, we provide a 14-day hassle-free money-back guarantee on all paid tiers. If you are not satisfied, reach out for a full refund.'
-  },
-  {
-    question: 'How do annual billing discounts work?',
-    answer: 'Choosing the yearly billing cycle saves you 20% compared to standard monthly payments and is billed annually.'
   }
 ];

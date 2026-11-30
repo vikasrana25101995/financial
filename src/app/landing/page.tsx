@@ -2,268 +2,370 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { 
-  Sparkles, 
-  ShieldCheck, 
-  ArrowRight, 
-  CheckCircle2, 
-  TrendingUp, 
-  ShoppingBag, 
-  Calendar, 
-  Zap, 
-  DollarSign,
-  PieChart as PieIcon,
-  ChevronRight,
-  Layers
+import {
+  ArrowRight,
+  Check,
+  ShieldCheck,
+  CalendarDays,
+  ShoppingBag,
+  Mic,
+  Sparkles,
+  Lock,
+  Wallet,
+  Target,
+  TrendingUp,
 } from 'lucide-react';
+import { PRICING_TIERS, FAQS } from '@/components/Profile/CORE/constants';
+
+const NAV = [
+  { href: '#how', label: 'How it works' },
+  { href: '#features', label: 'Features' },
+  { href: '#pricing', label: 'Pricing' },
+  { href: '#faq', label: 'FAQ' },
+];
+
+const FEATURES = [
+  {
+    icon: CalendarDays,
+    title: '6-week money plan',
+    body: 'A weekly safe-to-spend number that keeps every bill and savings goal covered until your next payday.',
+  },
+  {
+    icon: ShieldCheck,
+    title: '"Can I afford this?"',
+    body: 'Type a price, get a green, yellow or red answer with the reasoning behind it, before you buy.',
+  },
+  {
+    icon: ShoppingBag,
+    title: 'Future purchases',
+    body: 'Queue the things you want. We tell you the date each one becomes safe to buy.',
+  },
+  {
+    icon: Mic,
+    title: 'Add spends in seconds',
+    body: 'Say it, snap a receipt or type it. No bank login and no spreadsheet.',
+  },
+  {
+    icon: Target,
+    title: 'Savings goals',
+    body: 'Set a target and a date. See exactly how much to put aside each week to get there.',
+  },
+  {
+    icon: TrendingUp,
+    title: 'EMIs, subscriptions & investments',
+    body: 'Every recurring commitment in one place, so nothing surprises you at month end.',
+  },
+];
+
+const STEPS = [
+  { title: 'Tell us your income and bills', body: 'A 3-minute setup. Rough numbers are fine.' },
+  { title: 'Get your weekly safe spend', body: 'We work out what you can spend each week without touching bills or savings.' },
+  { title: 'Check before you buy', body: 'Ask "can I afford this?" any time and get a straight answer.' },
+];
+
+// Sample numbers for the live demo.
+const INCOME = 4500;
+const BILLS = 2100;
+const SAVINGS = 900;
+const FREE = INCOME - BILLS - SAVINGS;
+
+function usd(n: number) {
+  return `$${n.toLocaleString('en-US')}`;
+}
 
 export default function LandingPage() {
-  const [samplePrice, setSamplePrice] = useState(450);
-
-  // Dynamic quick simulation
-  const mockIncome = 4500;
-  const mockFixed = 2100;
-  const mockSavings = 900;
-  const mockDiscretionary = mockIncome - mockFixed - mockSavings; // 1500
-  const isSafe = samplePrice <= mockDiscretionary;
-  const bufferLeft = Math.max(0, mockDiscretionary - samplePrice);
+  const [price, setPrice] = useState(450);
+  const left = FREE - price;
+  const verdict = left >= FREE * 0.25 ? 'safe' : left >= 0 ? 'tight' : 'no';
+  const tone = {
+    safe: { label: 'Safe to buy', ring: 'border-emerald-200 bg-emerald-50', pill: 'bg-emerald-600', text: 'text-emerald-700' },
+    tight: { label: 'Affordable, but tight', ring: 'border-amber-200 bg-amber-50', pill: 'bg-amber-500', text: 'text-amber-700' },
+    no: { label: 'Not this month', ring: 'border-rose-200 bg-rose-50', pill: 'bg-rose-600', text: 'text-rose-700' },
+  }[verdict];
 
   return (
-    <div className="min-h-screen bg-background text-foreground selection:bg-primary/20">
-      
-      {/* Navigation Bar */}
-      <header className="border-b border-border/40 backdrop-blur-md sticky top-0 z-50 bg-background/80">
-        <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-2 font-black text-xl tracking-tight">
-            <span className="text-2xl">🪙</span>
-            <span className="bg-gradient-to-r from-emerald-500 via-primary to-violet-500 bg-clip-text text-transparent">
-              MoneyPlan
+    <div className="min-h-screen bg-white text-slate-900 antialiased selection:bg-emerald-100">
+      {/* Nav */}
+      <header className="sticky top-0 z-50 border-b border-slate-200/70 bg-white/80 backdrop-blur-md">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
+          <Link href="/" className="flex items-center gap-2 whitespace-nowrap text-base font-bold tracking-tight sm:text-lg">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-600 text-white">
+              <Wallet className="h-4 w-4" />
             </span>
-          </div>
-
-          <div className="flex items-center gap-4">
-            <Link
-              href="/auth"
-              className="text-sm font-semibold text-muted-foreground hover:text-foreground transition-colors"
-            >
-              Sign In
+            AntiGravity Finance
+          </Link>
+          <nav className="hidden items-center gap-8 text-sm font-medium text-slate-600 md:flex">
+            {NAV.map((n) => (
+              <a key={n.href} href={n.href} className="transition-colors hover:text-slate-900">
+                {n.label}
+              </a>
+            ))}
+          </nav>
+          <div className="flex items-center gap-3">
+            <Link href="/auth/login" className="hidden text-sm font-medium text-slate-600 hover:text-slate-900 sm:inline">
+              Sign in
             </Link>
             <Link
-              href="/onboarding"
-              className="text-xs sm:text-sm font-bold bg-primary text-primary-foreground px-4 py-2 rounded-xl shadow-md hover:bg-primary/90 transition-all"
+              href="/auth/signup"
+              className="whitespace-nowrap rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-slate-700"
             >
-              Start 3-Minute Setup 🚀
+              Get started
             </Link>
           </div>
         </div>
       </header>
 
-      {/* Hero Section */}
-      <section className="relative overflow-hidden pt-16 pb-20 px-6">
-        {/* Ambient background glows */}
-        <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[350px] bg-primary/10 rounded-full blur-[140px] pointer-events-none" />
-
-        <div className="max-w-4xl mx-auto text-center space-y-6 relative z-10">
-          
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-primary/30 bg-primary/10 text-primary text-xs font-bold uppercase tracking-wider animate-in fade-in duration-500">
-            <Sparkles className="h-3.5 w-3.5" />
-            <span>The Anti-Budgeting Money Planner</span>
+      {/* Hero */}
+      <section className="relative overflow-hidden">
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_50%_at_50%_0%,rgba(16,185,129,0.14),transparent)]" />
+        <div className="relative mx-auto grid max-w-6xl items-center gap-14 px-6 pb-20 pt-16 md:grid-cols-[1.1fr_1fr] md:pt-24">
+          <div>
+            <span className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
+              <Sparkles className="h-3.5 w-3.5" /> Budgeting without the spreadsheet
+            </span>
+            <h1 className="mt-6 text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-6xl">
+              Know what you can
+              <span className="block text-emerald-600">safely spend.</span>
+            </h1>
+            <p className="mt-6 max-w-xl text-lg leading-relaxed text-slate-600">
+              AntiGravity turns your income and bills into one weekly number, and tells you
+              before you buy whether something fits.
+            </p>
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+              <Link
+                href="/auth/signup"
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-6 py-3.5 font-semibold text-white shadow-lg shadow-emerald-600/20 transition hover:bg-emerald-700"
+              >
+                Start free <ArrowRight className="h-4 w-4" />
+              </Link>
+              <a
+                href="#demo"
+                className="inline-flex items-center justify-center rounded-xl border border-slate-300 px-6 py-3.5 font-semibold text-slate-700 transition hover:bg-slate-50"
+              >
+                Try the live demo
+              </a>
+            </div>
+            <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-slate-500">
+              {['Free plan forever', 'No bank login', '3-minute setup'].map((t) => (
+                <li key={t} className="flex items-center gap-1.5">
+                  <Check className="h-4 w-4 text-emerald-600" /> {t}
+                </li>
+              ))}
+            </ul>
           </div>
 
-          <h1 className="text-4xl sm:text-6xl font-black tracking-tight text-foreground leading-[1.1]">
-            Stop wondering <span className="bg-gradient-to-r from-emerald-500 via-teal-400 to-primary bg-clip-text text-transparent">"Can I afford this?"</span>
-          </h1>
+          {/* Product preview */}
+          <div className="relative">
+            <div className="absolute -inset-4 rounded-[2rem] bg-gradient-to-br from-emerald-100 to-sky-100 blur-2xl" />
+            <div className="relative rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl shadow-slate-900/10">
+              <p className="text-sm font-medium text-slate-500">This week you can spend</p>
+              <p className="mt-1 text-5xl font-extrabold tracking-tight">$346</p>
+              <div className="mt-4 h-2 overflow-hidden rounded-full bg-slate-100">
+                <div className="h-full w-[38%] rounded-full bg-emerald-500" />
+              </div>
+              <p className="mt-2 text-xs text-slate-500">$132 spent · 4 days to payday</p>
 
-          <p className="text-lg sm:text-xl text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-            A personalized 6-week money plan and instant affordability checker that shows you exactly what you can safely spend without risking upcoming bills.
-          </p>
-
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
-            <Link
-              href="/onboarding"
-              className="w-full sm:w-auto flex items-center justify-center gap-2 px-8 py-4 bg-primary text-primary-foreground font-bold text-base rounded-2xl shadow-xl hover:scale-105 hover:shadow-primary/25 transition-all"
-            >
-              Build My 6-Week Money Plan <ArrowRight className="h-5 w-5" />
-            </Link>
-
-            <Link
-              href="/affordability"
-              className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-4 bg-muted/60 hover:bg-muted text-foreground font-semibold text-base rounded-2xl border border-border transition-all"
-            >
-              Test Affordability Simulator
-            </Link>
+              <div className="mt-6 space-y-3">
+                {[
+                  { name: 'Rent', when: 'Due in 3 days', amt: '$1,200', ok: true },
+                  { name: 'Phone bill', when: 'Due Friday', amt: '$45', ok: true },
+                  { name: 'Emergency fund', when: 'Weekly goal', amt: '$75', ok: true },
+                ].map((r) => (
+                  <div key={r.name} className="flex items-center justify-between rounded-xl bg-slate-50 px-4 py-3">
+                    <div>
+                      <p className="text-sm font-semibold">{r.name}</p>
+                      <p className="text-xs text-slate-500">{r.when}</p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-semibold">{r.amt}</span>
+                      <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">Covered</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
-
-          <div className="flex items-center justify-center gap-6 pt-4 text-xs font-semibold text-muted-foreground">
-            <span className="flex items-center gap-1.5">
-              <CheckCircle2 className="h-4 w-4 text-emerald-500" /> Free to test
-            </span>
-            <span className="flex items-center gap-1.5">
-              <CheckCircle2 className="h-4 w-4 text-emerald-500" /> No bank login needed
-            </span>
-            <span className="flex items-center gap-1.5">
-              <CheckCircle2 className="h-4 w-4 text-emerald-500" /> 3-minute setup
-            </span>
-          </div>
-
         </div>
       </section>
 
-      {/* Interactive Sample Demo Section */}
-      <section className="py-16 px-6 max-w-5xl mx-auto">
-        <div className="bg-card border border-border/80 rounded-3xl p-6 sm:p-10 shadow-xl relative overflow-hidden backdrop-blur-lg">
-          
-          <div className="text-center max-w-xl mx-auto mb-8 space-y-2">
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-foreground">
-              Try It Live: See How The Affordability Engine Works
-            </h2>
-            <p className="text-xs sm:text-sm text-muted-foreground">
-              Slide the price below to see real-time safe spend calculations.
-            </p>
+      {/* How it works */}
+      <section id="how" className="scroll-mt-20 border-y border-slate-100 bg-slate-50/60 py-20">
+        <div className="mx-auto max-w-6xl px-6">
+          <h2 className="text-center text-3xl font-bold tracking-tight sm:text-4xl">Three steps to spending without guilt</h2>
+          <div className="mt-12 grid gap-6 md:grid-cols-3">
+            {STEPS.map((s, i) => (
+              <div key={s.title} className="rounded-2xl border border-slate-200 bg-white p-6">
+                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-600 text-sm font-bold text-white">
+                  {i + 1}
+                </span>
+                <h3 className="mt-4 text-lg font-semibold">{s.title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-slate-600">{s.body}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Live demo */}
+      <section id="demo" className="scroll-mt-20 py-20">
+        <div className="mx-auto max-w-5xl px-6">
+          <div className="text-center">
+            <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">Can I afford this?</h2>
+            <p className="mt-3 text-slate-600">Drag the price and watch the answer change.</p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
-            
-            {/* Input Slider */}
-            <div className="space-y-5">
-              <div>
-                <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider block mb-2">
-                  Sample Planned Purchase Price: ${samplePrice}
-                </label>
-                <input
-                  type="range"
-                  min="50"
-                  max="2500"
-                  step="50"
-                  value={samplePrice}
-                  onChange={(e) => setSamplePrice(Number(e.target.value))}
-                  className="w-full accent-primary h-2 bg-muted rounded-lg cursor-pointer"
-                />
-                <div className="flex justify-between text-xs text-muted-foreground mt-1">
-                  <span>$50</span>
-                  <span>$1,250</span>
-                  <span>$2,500</span>
-                </div>
-              </div>
-
-              <div className="p-4 rounded-xl bg-muted/40 border border-border text-xs space-y-1.5">
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Baseline Monthly Income:</span>
-                  <span className="font-semibold text-foreground">${mockIncome.toLocaleString()}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Essential Bills & Commitments:</span>
-                  <span className="font-semibold text-amber-500">-${mockFixed.toLocaleString()}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Target Monthly Savings (20%):</span>
-                  <span className="font-semibold text-violet-500">-${mockSavings.toLocaleString()}</span>
-                </div>
-                <div className="flex justify-between border-t border-border pt-1.5 font-bold">
-                  <span className="text-foreground">Discretionary Spend Capacity:</span>
-                  <span className="text-emerald-500">${mockDiscretionary.toLocaleString()}</span>
-                </div>
-              </div>
+          <div className="mt-10 grid gap-6 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-10 md:grid-cols-2">
+            <div>
+              <label htmlFor="price" className="text-sm font-medium text-slate-600">
+                Something you want to buy
+              </label>
+              <p className="mt-1 text-4xl font-extrabold tracking-tight">{usd(price)}</p>
+              <input
+                id="price"
+                type="range"
+                min={50}
+                max={2500}
+                step={50}
+                value={price}
+                onChange={(e) => setPrice(Number(e.target.value))}
+                className="mt-4 w-full accent-emerald-600"
+              />
+              <dl className="mt-6 space-y-2 text-sm">
+                <div className="flex justify-between"><dt className="text-slate-500">Monthly income</dt><dd className="font-medium">{usd(INCOME)}</dd></div>
+                <div className="flex justify-between"><dt className="text-slate-500">Bills & EMIs</dt><dd className="font-medium">−{usd(BILLS)}</dd></div>
+                <div className="flex justify-between"><dt className="text-slate-500">Savings (20%)</dt><dd className="font-medium">−{usd(SAVINGS)}</dd></div>
+                <div className="flex justify-between border-t border-slate-200 pt-2 font-semibold"><dt>Free to spend</dt><dd className="text-emerald-600">{usd(FREE)}</dd></div>
+              </dl>
             </div>
 
-            {/* Live Verdict Card */}
-            <div className={`p-6 rounded-2xl border transition-all ${
-              isSafe 
-                ? 'bg-emerald-500/10 border-emerald-500/30' 
-                : 'bg-red-500/10 border-red-500/30'
-            }`}>
-              <div className="flex items-center gap-2 mb-3">
-                <span className={`text-xs font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full ${
-                  isSafe ? 'bg-emerald-500 text-white' : 'bg-red-500 text-white'
-                }`}>
-                  {isSafe ? '🟢 GREEN: SAFE TO BUY' : '🔴 RED: CANNOT SAFELY AFFORD'}
+            <div className={`flex flex-col justify-between rounded-2xl border p-6 transition-colors ${tone.ring}`} aria-live="polite">
+              <div>
+                <span className={`inline-block rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wide text-white ${tone.pill}`}>
+                  {tone.label}
                 </span>
+                <p className={`mt-4 text-2xl font-bold ${tone.text}`}>
+                  {left >= 0 ? `${usd(left)} left this month` : `${usd(-left)} over your limit`}
+                </p>
+                <p className="mt-2 text-sm leading-relaxed text-slate-600">
+                  {verdict === 'no'
+                    ? 'This would eat into bills or savings. We show you the date it becomes safe instead.'
+                    : verdict === 'tight'
+                      ? 'You can buy it with bills and savings still covered, but you will have little cushion left.'
+                      : 'Bills and savings stay fully funded, with room to spare.'}
+                </p>
               </div>
+              <Link href="/auth/signup" className="mt-6 inline-flex items-center gap-1 text-sm font-semibold text-slate-900 hover:underline">
+                Try it with your own numbers <ArrowRight className="h-4 w-4" />
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
 
-              <h3 className="text-xl font-bold text-foreground">
-                {isSafe ? 'Safe to buy without guilt!' : 'Hold off or save weekly first.'}
-              </h3>
+      {/* Features */}
+      <section id="features" className="scroll-mt-20 bg-emerald-950 py-20 text-white">
+        <div className="mx-auto max-w-6xl px-6">
+          <h2 className="max-w-2xl text-3xl font-bold tracking-tight sm:text-4xl">Everything you need, nothing you have to maintain</h2>
+          <div className="mt-12 grid gap-px overflow-hidden rounded-2xl bg-white/10 sm:grid-cols-2 lg:grid-cols-3">
+            {FEATURES.map((f) => (
+              <div key={f.title} className="bg-emerald-950 p-6">
+                <f.icon className="h-6 w-6 text-emerald-400" />
+                <h3 className="mt-4 font-semibold">{f.title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-emerald-100/70">{f.body}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
 
-              <p className="text-xs sm:text-sm text-foreground/80 mt-2 leading-relaxed">
-                {isSafe 
-                  ? `Purchasing this $${samplePrice} item leaves you with a comfortable $${bufferLeft.toLocaleString()} cushion for the month while keeping all bills and savings 100% funded.`
-                  : `This $${samplePrice} item exceeds your monthly safe discretionary limit of $${mockDiscretionary.toLocaleString()} and would cut into essential living expenses.`}
-              </p>
-
-              <div className="mt-4 pt-4 border-t border-border/60">
+      {/* Pricing */}
+      <section id="pricing" className="scroll-mt-20 py-20">
+        <div className="mx-auto max-w-6xl px-6">
+          <div className="text-center">
+            <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">Simple pricing</h2>
+            <p className="mt-3 text-slate-600">Start free. Upgrade when you want the planning tools. Cancel any time.</p>
+          </div>
+          <div className="mt-12 grid gap-6 md:grid-cols-3">
+            {PRICING_TIERS.map((t) => (
+              <div
+                key={t.id}
+                className={`relative flex flex-col rounded-3xl border p-8 ${
+                  t.isPopular ? 'border-emerald-600 shadow-xl shadow-emerald-600/10 ring-1 ring-emerald-600' : 'border-slate-200'
+                }`}
+              >
+                {t.badge && (
+                  <span
+                    className={`absolute -top-3 left-8 rounded-full px-3 py-1 text-xs font-semibold ${
+                      t.isPopular ? 'bg-emerald-600 text-white' : 'bg-slate-900 text-white'
+                    }`}
+                  >
+                    {t.badge}
+                  </span>
+                )}
+                <h3 className="text-lg font-semibold">{t.name}</h3>
+                <p className="mt-1 min-h-10 text-sm text-slate-500">{t.description}</p>
+                <p className="mt-6">
+                  <span className="text-5xl font-extrabold tracking-tight">${t.priceMonthly}</span>
+                  <span className="text-slate-500"> / month</span>
+                </p>
+                <ul className="mt-6 flex-1 space-y-3 text-sm">
+                  {t.features.map((f) => (
+                    <li key={f} className="flex gap-2">
+                      <Check className="mt-0.5 h-4 w-4 flex-shrink-0 text-emerald-600" /> {f}
+                    </li>
+                  ))}
+                </ul>
                 <Link
-                  href="/onboarding"
-                  className="text-xs font-bold text-primary hover:underline flex items-center gap-1"
+                  href="/auth/signup"
+                  className={`mt-8 rounded-xl px-4 py-3 text-center text-sm font-semibold transition ${
+                    t.isPopular ? 'bg-emerald-600 text-white hover:bg-emerald-700' : 'border border-slate-300 text-slate-900 hover:bg-slate-50'
+                  }`}
                 >
-                  Personalize with your real numbers <ChevronRight className="h-3.5 w-3.5" />
+                  {t.priceMonthly === 0 ? 'Start free' : `Get ${t.name}`}
                 </Link>
               </div>
-            </div>
-
+            ))}
           </div>
-
+          <p className="mt-8 flex items-center justify-center gap-2 text-sm text-slate-500">
+            <Lock className="h-4 w-4" /> Payments are processed securely by Stripe. Prices in USD.
+          </p>
         </div>
       </section>
 
-      {/* 3-Pillar Value Grid */}
-      <section className="py-16 px-6 max-w-6xl mx-auto">
-        <div className="text-center max-w-2xl mx-auto mb-12 space-y-2">
-          <h2 className="text-3xl font-extrabold text-foreground">How MoneyPlan Helps You Spend Guilt-Free</h2>
-          <p className="text-sm text-muted-foreground">Three simple pillars that replace tedious manual spreadsheets.</p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="p-6 rounded-2xl bg-card border border-border shadow-sm space-y-3">
-            <div className="p-3 w-fit bg-emerald-500/10 text-emerald-500 rounded-xl">
-              <Calendar className="h-6 w-6" />
-            </div>
-            <h3 className="text-lg font-bold text-foreground">1. 6-Week Money Plan</h3>
-            <p className="text-xs text-muted-foreground leading-relaxed">
-              Know your exact weekly safe spend allowance. We calculate how much you can spend every 7 days without running out of cash before your next payday.
-            </p>
-          </div>
-
-          <div className="p-6 rounded-2xl bg-card border border-border shadow-sm space-y-3">
-            <div className="p-3 w-fit bg-primary/10 text-primary rounded-xl">
-              <ShieldCheck className="h-6 w-6" />
-            </div>
-            <h3 className="text-lg font-bold text-foreground">2. "Can I Afford This?"</h3>
-            <p className="text-xs text-muted-foreground leading-relaxed">
-              Before swiping your card on a gadget, holiday, or dinner, get an instant Green/Yellow/Red verdict with the mathematical reason behind it.
-            </p>
-          </div>
-
-          <div className="p-6 rounded-2xl bg-card border border-border shadow-sm space-y-3">
-            <div className="p-3 w-fit bg-violet-500/10 text-violet-500 rounded-xl">
-              <ShoppingBag className="h-6 w-6" />
-            </div>
-            <h3 className="text-lg font-bold text-foreground">3. Future Purchases Wishlist</h3>
-            <p className="text-xs text-muted-foreground leading-relaxed">
-              Queue the items you want to buy with target dates. We calculate when your cash balance safely unlocks each purchase automatically.
-            </p>
+      {/* FAQ */}
+      <section id="faq" className="scroll-mt-20 border-t border-slate-100 bg-slate-50/60 py-20">
+        <div className="mx-auto max-w-3xl px-6">
+          <h2 className="text-center text-3xl font-bold tracking-tight sm:text-4xl">Questions</h2>
+          <div className="mt-10 divide-y divide-slate-200 rounded-2xl border border-slate-200 bg-white">
+            {FAQS.map((f) => (
+              <details key={f.question} className="group p-6">
+                <summary className="flex cursor-pointer list-none items-center justify-between font-semibold">
+                  {f.question}
+                  <span className="ml-4 text-slate-400 transition-transform group-open:rotate-45">+</span>
+                </summary>
+                <p className="mt-3 text-sm leading-relaxed text-slate-600">{f.answer}</p>
+              </details>
+            ))}
           </div>
         </div>
       </section>
 
-      {/* Footer CTA */}
-      <footer className="border-t border-border py-12 px-6 text-center space-y-4">
-        <h3 className="text-2xl font-bold text-foreground">Ready to take control of your spending?</h3>
-        <p className="text-xs text-muted-foreground max-w-md mx-auto">
-          Takes less than 3 minutes to setup. No credit card or bank login required.
-        </p>
-        <div>
-          <Link
-            href="/onboarding"
-            className="inline-flex items-center gap-2 px-8 py-3.5 bg-primary text-primary-foreground font-bold text-sm rounded-xl shadow-lg hover:scale-105 transition-all"
-          >
-            Get Started Now <ArrowRight className="h-4 w-4" />
-          </Link>
+      {/* CTA + footer */}
+      <footer className="py-20">
+        <div className="mx-auto max-w-4xl px-6">
+          <div className="rounded-3xl bg-emerald-900 px-8 py-14 text-center text-white">
+            <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">Spend with confidence this week</h2>
+            <p className="mx-auto mt-3 max-w-lg text-emerald-100">Set up takes three minutes. The free plan stays free.</p>
+            <Link
+              href="/auth/signup"
+              className="mt-8 inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3.5 font-semibold text-emerald-900 transition hover:bg-emerald-50"
+            >
+              Create my plan <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
+          <p className="mt-12 text-center text-xs text-slate-400">© {new Date().getFullYear()} AntiGravity Finance</p>
         </div>
-        <p className="text-[11px] text-muted-foreground pt-6">
-          © {new Date().getFullYear()} MoneyPlan. Built for smart personal money planning.
-        </p>
       </footer>
-
     </div>
   );
 }

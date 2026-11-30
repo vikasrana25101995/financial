@@ -23,10 +23,8 @@ export default function ProfileComponent() {
     loading,
     saving,
     updatingPlan,
-    billingCycle,
-    setBillingCycle,
     updateProfile,
-    subscribe,
+    goToBilling,
     format
   } = useProfile();
 
@@ -77,6 +75,7 @@ export default function ProfileComponent() {
         t.id.toLowerCase() === currentPlanId.toLowerCase() ||
         (isStarter(t.id) && isStarter(currentPlanId))
     ) || PRICING_TIERS[0];
+  const isPaying = currentTier.priceMonthly > 0;
 
   return (
     <div className={styles.profile}>
@@ -191,9 +190,20 @@ export default function ProfileComponent() {
 
           <div className="pt-3 border-t border-amber-500/10 flex items-center justify-between text-xs text-muted-foreground">
             <span>Status: <strong className="text-emerald-500">Active</strong></span>
-            <a href="#upgrades" className="text-amber-500 font-semibold hover:underline flex items-center gap-1">
-              Change Plan <Zap className="h-3 w-3" />
-            </a>
+            {isPaying ? (
+              <button
+                type="button"
+                onClick={() => goToBilling()}
+                disabled={updatingPlan}
+                className="text-amber-500 font-semibold hover:underline flex items-center gap-1"
+              >
+                Manage billing <Zap className="h-3 w-3" />
+              </button>
+            ) : (
+              <a href="#upgrades" className="text-amber-500 font-semibold hover:underline flex items-center gap-1">
+                Change Plan <Zap className="h-3 w-3" />
+              </a>
+            )}
           </div>
         </div>
       </div>
@@ -209,32 +219,13 @@ export default function ProfileComponent() {
           <p className={styles['profile__upgrades-subtitle']}>
             Scale your personal wealth-building with automated investment sync, multi-currency ledger analytics, and advanced budget calculators.
           </p>
-
-          {/* Billing Cycle Toggle */}
-          <div className={styles['profile__toggle-container']}>
-            <button
-              type="button"
-              onClick={() => setBillingCycle('Monthly')}
-              className={`${styles['profile__toggle-btn']} ${billingCycle === 'Monthly' ? styles['profile__toggle-btn--active'] : ''}`}
-            >
-              Monthly Billing
-            </button>
-            <button
-              type="button"
-              onClick={() => setBillingCycle('Yearly')}
-              className={`${styles['profile__toggle-btn']} ${billingCycle === 'Yearly' ? styles['profile__toggle-btn--active'] : ''}`}
-            >
-              Yearly Billing
-            </button>
-            <span className={styles.profile__discount}>Save 20%</span>
-          </div>
         </div>
 
         {/* Pricing Tiers Grid */}
         <div className={styles['profile__plans-grid']}>
           {PRICING_TIERS.map((tier) => {
             const isCurrent = currentTier.id === tier.id;
-            const price = billingCycle === 'Monthly' ? tier.priceMonthly : tier.priceYearly;
+            const price = tier.priceMonthly;
 
             return (
               <div
@@ -272,12 +263,19 @@ export default function ProfileComponent() {
                   </Button>
                 ) : (
                   <Button
-                    onClick={() => subscribe(tier.id)}
+                    // Paying users switch or cancel in the Stripe portal; free users go to Checkout.
+                    onClick={() => goToBilling(isPaying ? undefined : tier.id)}
                     disabled={updatingPlan}
                     className={`${styles['profile__plan-btn']} ${tier.isPopular ? styles['profile__plan-btn--upgrade'] : ''}`}
                     variant={tier.isPopular ? 'default' : 'outline'}
                   >
-                    {updatingPlan ? 'Updating Plan...' : tier.priceMonthly === 0 ? 'Downgrade to Free' : `Upgrade to ${tier.name}`}
+                    {updatingPlan
+                      ? 'Opening secure checkout...'
+                      : tier.priceMonthly === 0
+                        ? 'Downgrade to Free'
+                        : isPaying
+                          ? `Switch to ${tier.name}`
+                          : `Upgrade to ${tier.name}`}
                   </Button>
                 )}
               </div>

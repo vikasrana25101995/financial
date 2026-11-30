@@ -9,7 +9,4 @@ export class ProfileService {
     return db.updateProfile(profile);
   }
 
-  async updateSubscriptionPlan(plan: string): Promise<Profile> {
-    return db.updateSubscriptionPlan(plan);
-  }
 }
