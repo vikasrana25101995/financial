@@ -6,11 +6,13 @@
     "dev": "next dev",
     "build": "next build --webpack",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "postinstall": "node -e \"require('fs').cpSync('node_modules/@next/swc-wasm-nodejs','node_modules/next/wasm/@next/swc-wasm-nodejs',{recursive:true})\""
   },
   "dependencies": {
     "@base-ui/react": "^1.6.0",
     "@hookform/resolvers": "^5.4.3",
+    "@next/swc-wasm-nodejs": "16.4.6",
     "@supabase/supabase-js": "^2.110.8",
     "canvas-confetti": "^1.9.4",
     "class-variance-authority": "^0.7.1",
