@@ -11,6 +11,7 @@ export interface PricingTier {
   id: string;
   name: string;
   priceMonthly: number;
+  priceYearly: number;
   description: string;
   features: string[];
   isPopular?: boolean;

@@ -42,16 +42,22 @@ export interface RazorpaySubscription {
 // Razorpay is retrying; it moves to `halted` when retries run out.
 export const PAYING = ['authenticated', 'active', 'pending'];
 
-// Paid plan id (as stored in profiles.plan) -> Razorpay Plan id (plan_...), created in the Dashboard.
-const planEnv = { Pro: 'RAZORPAY_PLAN_PRO', Premium: 'RAZORPAY_PLAN_PREMIUM' } as const;
+// Paid plan id (as stored in profiles.plan) + billing period -> Razorpay Plan id (plan_...), created in the Dashboard.
+const planEnv = {
+  Pro: { monthly: 'RAZORPAY_PLAN_PRO', yearly: 'RAZORPAY_PLAN_PRO_YEARLY' },
+  Premium: { monthly: 'RAZORPAY_PLAN_PREMIUM', yearly: 'RAZORPAY_PLAN_PREMIUM_YEARLY' },
+} as const;
 export type PaidPlan = keyof typeof planEnv;
+export type Billing = 'monthly' | 'yearly';
 
-export function razorpayPlanFor(plan: string): string | undefined {
-  return plan in planEnv ? process.env[planEnv[plan as PaidPlan]] : undefined;
+export function razorpayPlanFor(plan: string, billing: Billing = 'monthly'): string | undefined {
+  return plan in planEnv ? process.env[planEnv[plan as PaidPlan][billing]] : undefined;
 }
 
 export function planForRazorpay(planId: string): PaidPlan | undefined {
-  return (Object.keys(planEnv) as PaidPlan[]).find((p) => process.env[planEnv[p]] === planId);
+  return (Object.keys(planEnv) as PaidPlan[]).find((p) =>
+    Object.values(planEnv[p]).some((env) => process.env[env] === planId),
+  );
 }
 
 // Set profiles.plan from the subscription as Razorpay reports it now (not from an event body),

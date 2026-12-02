@@ -10,12 +10,13 @@ export const SUPPORTED_CURRENCIES = [
   { code: 'JPY', label: 'JPY (¥) - Japanese Yen' }
 ];
 
-// Prices are in USD. Paid plan ids must match the keys in src/lib/stripe.ts.
+// Prices are in INR. Paid plan ids must match the keys in src/lib/razorpay.ts.
 export const PRICING_TIERS: PricingTier[] = [
   {
     id: 'Starter',
     name: 'Starter',
     priceMonthly: 0,
+    priceYearly: 0,
     description: 'Everything you need to start tracking where your money goes.',
     features: [
       'Income & expense tracking',
@@ -27,7 +28,8 @@ export const PRICING_TIERS: PricingTier[] = [
   {
     id: 'Pro',
     name: 'Pro',
-    priceMonthly: 9,
+    priceMonthly: 149,
+    priceYearly: 1199,
     description: 'Plan ahead and know what you can safely spend.',
     features: [
       'Everything in Starter',
@@ -42,7 +44,8 @@ export const PRICING_TIERS: PricingTier[] = [
   {
     id: 'Premium',
     name: 'Premium',
-    priceMonthly: 20,
+    priceMonthly: 299,
+    priceYearly: 2399,
     description: 'The full toolkit, with AI insights and deeper reports.',
     features: [
       'Everything in Pro',

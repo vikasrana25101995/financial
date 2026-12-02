@@ -28,6 +28,7 @@ export default function ProfileComponent() {
     cancel,
     format
   } = useProfile();
+  const [billing, setBilling] = useState<'monthly' | 'yearly'>('monthly');
 
   const [formData, setFormData] = useState({
     full_name: '',
@@ -222,11 +223,25 @@ export default function ProfileComponent() {
           </p>
         </div>
 
+        {/* Billing period */}
+        <div className="mx-auto mb-6 flex w-fit rounded-full border border-border bg-muted p-1 text-sm" role="group" aria-label="Billing period">
+          {(['monthly', 'yearly'] as const).map((b) => (
+            <button
+              key={b}
+              onClick={() => setBilling(b)}
+              aria-pressed={billing === b}
+              className={`rounded-full px-4 py-1.5 font-medium capitalize transition-colors ${billing === b ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+            >
+              {b}{b === 'yearly' && ' · save 33%'}
+            </button>
+          ))}
+        </div>
+
         {/* Pricing Tiers Grid */}
         <div className={styles['profile__plans-grid']}>
           {PRICING_TIERS.map((tier) => {
             const isCurrent = currentTier.id === tier.id;
-            const price = tier.priceMonthly;
+            const price = billing === 'yearly' ? tier.priceYearly : tier.priceMonthly;
 
             return (
               <div
@@ -244,7 +259,7 @@ export default function ProfileComponent() {
 
                 <div className={styles['profile__price-container']}>
                   <span className={styles.profile__price}>{format(price)}</span>
-                  <span className={styles.profile__period}>/ month</span>
+                  <span className={styles.profile__period}>/ {billing === 'yearly' ? 'year' : 'month'}</span>
                 </div>
 
                 {/* Features List */}
@@ -264,7 +279,7 @@ export default function ProfileComponent() {
                   </Button>
                 ) : (
                   <Button
-                    onClick={() => (tier.priceMonthly === 0 ? cancel() : subscribe(tier.id))}
+                    onClick={() => (tier.priceMonthly === 0 ? cancel() : subscribe(tier.id, billing))}
                     disabled={updatingPlan}
                     className={`${styles['profile__plan-btn']} ${tier.isPopular ? styles['profile__plan-btn--upgrade'] : ''}`}
                     variant={tier.isPopular ? 'default' : 'outline'}

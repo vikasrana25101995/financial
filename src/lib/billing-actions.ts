@@ -2,7 +2,7 @@
 
 import { db, q } from './supabase-server';
 import { getAuthenticatedUserId } from './auth-actions';
-import { rzp, razorpayKeyId, razorpayPlanFor, syncPlan, PAYING } from './razorpay';
+import { rzp, razorpayKeyId, razorpayPlanFor, planForRazorpay, syncPlan, PAYING, type Billing } from './razorpay';
 import { PRICING_TIERS } from '@/components/Profile/CORE/constants';
 
 async function account() {
@@ -20,24 +20,25 @@ async function account() {
   return { userId, name: row.full_name, live: current && PAYING.includes(current.status) ? current : null };
 }
 
-const price = (plan: string) => PRICING_TIERS.find((t) => t.id === plan)?.priceMonthly ?? 0;
+// Higher tier = later in PRICING_TIERS (Starter < Pro < Premium).
+const rank = (plan?: string) => PRICING_TIERS.findIndex((t) => t.id === plan);
 
 export type CheckoutResult =
   | { kind: 'checkout'; keyId: string; subscriptionId: string; name: string; email: string }
   | { kind: 'changed'; message: string };
 
 // New subscribers get a Razorpay subscription to pay in the checkout popup. Existing
-// subscribers are moved to the new plan: upgrades now, downgrades at the next billing date.
-export async function startCheckout(plan: string): Promise<CheckoutResult> {
-  const planId = razorpayPlanFor(plan);
+// subscribers are moved to the new plan: a higher tier now; a lower tier or a change of
+// billing period at the next billing date, so nobody loses time they already paid for.
+export async function startCheckout(plan: string, billing: Billing = 'monthly'): Promise<CheckoutResult> {
+  const planId = razorpayPlanFor(plan, billing);
   if (!planId) throw new Error('Unknown plan.');
   const { userId, name, live } = await account();
 
   if (live) {
     const { plan_id: currentPlanId } = live;
     if (currentPlanId === planId) return { kind: 'changed', message: 'You are already on this plan.' };
-    const currentPlan = PRICING_TIERS.find((t) => razorpayPlanFor(t.id) === currentPlanId)?.id ?? '';
-    const upgrade = price(plan) > price(currentPlan);
+    const upgrade = rank(plan) > rank(planForRazorpay(currentPlanId));
     await rzp(`/subscriptions/${live.id}`, 'PATCH', { plan_id: planId, schedule_change_at: upgrade ? 'now' : 'cycle_end' });
     await syncPlan(live.id);
     return {
@@ -46,8 +47,9 @@ export async function startCheckout(plan: string): Promise<CheckoutResult> {
     };
   }
 
-  // ponytail: 120 monthly cycles (10 years) stands in for "until cancelled"; Razorpay needs a count.
-  const sub = await rzp('/subscriptions', 'POST', { plan_id: planId, total_count: 120, notes: { user_id: userId } });
+  // ponytail: 10 years of cycles stands in for "until cancelled"; Razorpay needs a count.
+  const total_count = billing === 'yearly' ? 10 : 120;
+  const sub = await rzp('/subscriptions', 'POST', { plan_id: planId, total_count, notes: { user_id: userId } });
   await q(db.from('profiles').update({ razorpay_subscription_id: sub.id }).eq('id', userId));
   const { data } = await db.auth.admin.getUserById(userId);
   return { kind: 'checkout', keyId: razorpayKeyId(), subscriptionId: sub.id, name: name ?? '', email: data.user?.email ?? '' };

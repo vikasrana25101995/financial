@@ -4,10 +4,14 @@ import { ProfileActions } from './actions';
 import { Profile, ProfileFormData } from './types';
 import { startCheckout, cancelPlan, refreshPlan } from '@/lib/billing-actions';
 import { toast } from 'sonner';
+import type { Billing } from '@/lib/razorpay';
 
 declare global {
   interface Window {
-    Razorpay: new (options: Record<string, unknown>) => { open(): void };
+    Razorpay: new (options: Record<string, unknown>) => {
+      open(): void;
+      on(event: 'payment.failed', cb: (r: { error: { description?: string } }) => void): void;
+    };
   }
 }
 
@@ -77,18 +81,18 @@ export function useProfile() {
   };
 
   // New subscribers pay in Razorpay's checkout popup; existing subscribers switch plan directly.
-  const subscribe = async (planId: string) => {
+  const subscribe = async (planId: string, billing: Billing = 'monthly') => {
     try {
       setUpdatingPlan(true);
-      const res = await startCheckout(planId);
+      const res = await startCheckout(planId, billing);
       if (res.kind === 'changed') return planChanged(res.message);
 
       await loadRazorpayScript();
-      new window.Razorpay({
+      const checkout = new window.Razorpay({
         key: res.keyId,
         subscription_id: res.subscriptionId,
         name: 'AntiGravity Finance',
-        description: `${planId} plan`,
+        description: `${planId} plan, billed ${billing}`,
         prefill: { name: res.name, email: res.email },
         theme: { color: '#059669' },
         handler: async () => {
@@ -96,7 +100,10 @@ export function useProfile() {
           planChanged(`Payment received. Welcome to ${planId}!`);
         },
         modal: { ondismiss: () => setUpdatingPlan(false) },
-      }).open();
+      });
+      // The popup lets the user retry; tell them why this attempt failed.
+      checkout.on('payment.failed', (r) => toast.error(r.error.description || 'Payment failed. Please try again.'));
+      checkout.open();
     } catch (e) {
       fail(e);
     }
@@ -112,8 +119,8 @@ export function useProfile() {
     }
   };
 
-  // Plan prices are USD whatever currency the user tracks their money in.
-  const format = (value: number) => `$${value}`;
+  // Plan prices are INR whatever currency the user tracks their money in.
+  const format = (value: number) => `₹${value.toLocaleString('en-IN')}`;
 
   useEffect(() => {
     loadProfile();

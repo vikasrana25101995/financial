@@ -333,8 +333,11 @@ export default function LandingPage() {
                 <h3 className="text-lg font-semibold">{t.name}</h3>
                 <p className="mt-1 min-h-10 text-sm text-slate-500">{t.description}</p>
                 <p className="mt-6">
-                  <span className="text-5xl font-extrabold tracking-tight">${t.priceMonthly}</span>
+                  <span className="text-5xl font-extrabold tracking-tight">₹{t.priceMonthly}</span>
                   <span className="text-slate-500"> / month</span>
+                </p>
+                <p className="mt-1 h-5 text-sm text-slate-500">
+                  {t.priceYearly > 0 && `or ₹${t.priceYearly.toLocaleString('en-IN')} / year (save 33%)`}
                 </p>
                 <ul className="mt-6 flex-1 space-y-3 text-sm">
                   {t.features.map((f) => (
@@ -355,7 +358,7 @@ export default function LandingPage() {
             ))}
           </div>
           <p className="mt-8 flex items-center justify-center gap-2 text-sm text-slate-500">
-            <Lock className="h-4 w-4" /> Payments are processed securely by Razorpay. Prices in USD.
+            <Lock className="h-4 w-4" /> Payments are processed securely by Razorpay. Prices in INR.
           </p>
         </div>
       </section>
