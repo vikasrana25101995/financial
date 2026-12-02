@@ -3,9 +3,11 @@
 import React from 'react';
 import {
   Trash2, UtensilsCrossed, ShoppingCart, Fuel, Home, Zap, Droplets, Wifi, ShoppingBag, Clapperboard,
-  HeartPulse, Plane, GraduationCap, Gift, TrendingUp, Receipt, ArrowDownLeft, ArrowUpRight, type LucideIcon,
+  HeartPulse, Plane, GraduationCap, Gift, TrendingUp, Receipt, ArrowDownLeft, ArrowUpRight, ArrowUp, ArrowDown,
+  ArrowRight, type LucideIcon,
 } from 'lucide-react';
-import QuickAdd from '@/components/DailyTracker/QuickAdd';
+import QuickAdd, { MODES, type Mode } from '@/components/DailyTracker/QuickAdd';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { parseTransaction, saveParsedTransaction } from '@/components/DailyTracker/CORE/hooks';
 import { useExpenses } from '@/components/Expenses/CORE/hooks';
 import { useIncome } from '@/components/Income/CORE/hooks';
@@ -30,6 +32,15 @@ const CATEGORY_STYLE: Record<string, { Icon: LucideIcon; tone: string }> = {
 const OTHER = { Icon: Receipt, tone: 'bg-muted text-muted-foreground' };
 const MONEY_IN = { Icon: ArrowDownLeft, tone: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' };
 
+// Header add buttons: Speak is the main action; Snap and Type are quieter (tinted in dark mode).
+const ADD_STYLE: Record<Mode, string> = {
+  voice: 'bg-primary text-primary-foreground hover:bg-primary/90 dark:bg-emerald-950 dark:text-emerald-300 dark:ring-1 dark:ring-emerald-500 dark:hover:bg-emerald-900',
+  snap: 'bg-card border border-border hover:bg-muted dark:border-transparent dark:bg-indigo-950/70 dark:text-indigo-300 dark:hover:bg-indigo-950',
+  form: 'bg-card border border-border hover:bg-muted dark:border-transparent dark:bg-amber-950/50 dark:text-amber-300 dark:hover:bg-amber-950/80',
+};
+const CAT_BAR = ['bg-violet-400', 'bg-amber-400', 'bg-rose-400'];
+const RECENT = 5;
+
 const isoDay = (offset: number) => {
   const d = new Date();
   d.setDate(d.getDate() - offset);
@@ -41,11 +52,15 @@ const greeting = () => {
   return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
 };
 
-// Home: today's spend at a glance, add by voice / screenshot / form, then recent expenses by day.
+const entriesLabel = (n: number) => `${n} ${n === 1 ? 'entry' : 'entries'}`;
+
+// Home: this month at a glance, add by voice / screenshot / form, recent entries, last 7 days, top categories.
 export default function DashboardComponent() {
   const { user } = useAuth();
   const { rawExpenses, loading, currency, deleteExpense, format } = useExpenses();
   const { incomes, deleteIncome } = useIncome();
+  const [addMode, setAddMode] = React.useState<Mode | null>(null);
+  const [showAll, setShowAll] = React.useState(false);
 
   // One list of money out (expenses) and money in (incomes), newest day first
   type Entry = { id: string; flow: 'out' | 'in'; name: string; category: string; payment_method: string; date: string; amount: number };
@@ -56,156 +71,168 @@ export default function DashboardComponent() {
 
   const today = isoDay(0);
   const yesterday = isoDay(1);
-  const totalOn = (day: string, flow: Entry['flow'] = 'out') =>
-    entries.filter(e => e.date === day && e.flow === flow).reduce((s, e) => s + e.amount, 0);
-
-  const todayTotal = totalOn(today);
-  const todayCount = entries.filter(e => e.date === today && e.flow === 'out').length;
-  const sum = (flow: Entry['flow']) => entries.filter(e => e.flow === flow).reduce((s, e) => s + e.amount, 0);
-  const totalIn = sum('in');
-  const totalOut = sum('out');
-  const balance = totalIn - totalOut;
   const month = today.slice(0, 7);
-  const monthNet = entries.filter(e => e.date.startsWith(month)).reduce((s, e) => s + (e.flow === 'in' ? e.amount : -e.amount), 0);
-  const count = (flow: Entry['flow']) => entries.filter(e => e.flow === flow).length;
+  const totalOn = (day: string) =>
+    entries.filter(e => e.date === day && e.flow === 'out').reduce((s, e) => s + e.amount, 0);
+
+  // Balance is all time; money in/out are this month, so their difference is the change vs last month.
+  const balance = entries.reduce((s, e) => s + (e.flow === 'in' ? e.amount : -e.amount), 0);
+  const thisMonth = (flow: Entry['flow']) => entries.filter(e => e.flow === flow && e.date.startsWith(month));
+  const monthIn = thisMonth('in');
+  const monthOut = thisMonth('out');
+  const sumOf = (list: Entry[]) => list.reduce((s, e) => s + e.amount, 0);
+  const monthNet = sumOf(monthIn) - sumOf(monthOut);
+  const todayTotal = totalOn(today);
+
   // Top 3 spending categories this month
   const byCat: Record<string, number> = {};
-  for (const e of entries) if (e.flow === 'out' && e.date.startsWith(month)) byCat[e.category] = (byCat[e.category] ?? 0) + e.amount;
+  for (const e of monthOut) byCat[e.category] = (byCat[e.category] ?? 0) + e.amount;
   const topCats = Object.entries(byCat).sort((a, b) => b[1] - a[1]).slice(0, 3);
+
   const week = Array.from({ length: 7 }, (_, i) => isoDay(6 - i)).map(day => ({ day, total: totalOn(day) }));
   const weekMax = Math.max(...week.map(w => w.total), 1);
   const weekTotal = week.reduce((s, w) => s + w.total, 0);
 
-  // Latest 20 entries grouped by day (list is already newest first)
-  const groups: { day: string; items: Entry[] }[] = [];
-  for (const e of entries.slice(0, 25)) {
-    const last = groups[groups.length - 1];
-    if (last?.day === e.date) last.items.push(e);
-    else groups.push({ day: e.date, items: [e] });
-  }
   const dayLabel = (day: string) =>
     day === today ? 'Today' : day === yesterday ? 'Yesterday'
-      : new Date(day + 'T00:00:00').toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
+      : new Date(day + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 
   const onDelete = (e: Entry) => {
     if (window.confirm(`Delete "${e.name}"?`)) (e.flow === 'in' ? deleteIncome : deleteExpense)(e.id);
   };
 
   const firstName = user?.fullName?.split(' ')[0];
-
   const monthName = new Date().toLocaleDateString('en-IN', { month: 'long' });
-  const signed = (n: number) => `${n < 0 ? '−' : '+'}${format(Math.abs(n))}`;
+  const recent = entries.slice(0, showAll ? 25 : RECENT);
+  const NetIcon = monthNet < 0 ? ArrowDown : ArrowUp;
 
   return (
     <div className="mx-auto w-full max-w-6xl flex flex-col gap-5 p-1 sm:p-4">
-      <header>
-        <p className="text-sm text-muted-foreground">{greeting()}{firstName ? `, ${firstName}` : ''}</p>
-        <h1 className="text-2xl font-bold tracking-tight">{monthName} overview</h1>
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="text-sm text-muted-foreground">{greeting()}{firstName ? `, ${firstName}` : ''}</p>
+          <h1 className="text-2xl font-bold tracking-tight">{monthName} overview</h1>
+        </div>
+        <div className="grid grid-cols-3 gap-2 sm:w-[420px]">
+          {MODES.map(({ id, label, Icon }) => (
+            <button
+              key={id}
+              onClick={() => setAddMode(id)}
+              className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-sm font-semibold transition-colors ${ADD_STYLE[id]}`}
+            >
+              <Icon className="h-4 w-4" aria-hidden /> {label}
+            </button>
+          ))}
+        </div>
       </header>
 
-      <div className="grid gap-4 lg:grid-cols-[1.3fr_1fr_1fr]">
+      <Dialog open={addMode !== null} onOpenChange={open => !open && setAddMode(null)}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>{MODES.find(m => m.id === addMode)?.label ?? 'Add'} an entry</DialogTitle>
+          </DialogHeader>
+          <QuickAdd
+            mode={addMode ?? 'voice'}
+            currency={currency}
+            parseMessage={parseTransaction}
+            saveParsedTransaction={(t) => saveParsedTransaction(t, currency)}
+            onSaved={() => setAddMode(null)}
+          />
+        </DialogContent>
+      </Dialog>
+
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-[1.3fr_1fr_1fr] [&>*]:min-w-0">
         {/* Balance = all money in − all money out */}
-        <section className="rounded-2xl p-5 sm:p-6 bg-primary text-primary-foreground dark:bg-gradient-to-br dark:from-violet-700 dark:to-violet-950">
-          <p className="text-xs uppercase tracking-wider opacity-80">Balance</p>
+        <section className="sm:col-span-2 xl:col-span-1 rounded-2xl p-5 sm:p-6 bg-primary text-primary-foreground dark:bg-emerald-900">
+          <p className="text-xs uppercase tracking-wider opacity-80 dark:text-emerald-300 dark:opacity-100">Balance</p>
           <p className={`mt-1 text-4xl sm:text-5xl font-semibold tabular-nums ${balance < 0 ? 'text-rose-200' : ''}`}>
             {balance < 0 ? '−' : ''}{format(Math.abs(balance))}
           </p>
-          <p className="mt-2 text-sm opacity-85 tabular-nums">{signed(monthNet)} this month</p>
+          <p className="mt-2 flex items-center gap-1 text-sm tabular-nums opacity-90 dark:text-emerald-300 dark:opacity-100">
+            <NetIcon className="h-4 w-4" aria-hidden /> {format(Math.abs(monthNet))} vs last month
+          </p>
         </section>
         <section className="rounded-2xl border border-border bg-card p-5">
           <p className="flex items-center gap-1 text-sm text-muted-foreground"><ArrowDownLeft className="h-4 w-4" aria-hidden /> Money in</p>
-          <p className="mt-2 text-3xl font-semibold tabular-nums text-emerald-600 dark:text-emerald-400 truncate">{format(totalIn)}</p>
-          <p className="mt-1 text-xs text-muted-foreground">{count('in')} {count('in') === 1 ? 'entry' : 'entries'}</p>
+          <p className="mt-2 text-3xl font-semibold tabular-nums text-emerald-600 dark:text-emerald-400 truncate">{format(sumOf(monthIn))}</p>
+          <p className="mt-1 text-xs text-muted-foreground">{entriesLabel(monthIn.length)} this month</p>
         </section>
         <section className="rounded-2xl border border-border bg-card p-5">
           <p className="flex items-center gap-1 text-sm text-muted-foreground"><ArrowUpRight className="h-4 w-4" aria-hidden /> Money out</p>
-          <p className="mt-2 text-3xl font-semibold tabular-nums truncate">{format(totalOut)}</p>
+          <p className="mt-2 text-3xl font-semibold tabular-nums truncate">{format(sumOf(monthOut))}</p>
           <p className="mt-1 text-xs text-muted-foreground tabular-nums">
-            {count('out')} {count('out') === 1 ? 'entry' : 'entries'}{todayCount ? ` · ${format(todayTotal)} today` : ''}
+            {entriesLabel(monthOut.length)} · {format(todayTotal)} today
           </p>
         </section>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[2.3fr_1fr] items-start">
-        <div className="flex flex-col gap-4 min-w-0">
-      <QuickAdd
-        currency={currency}
-        parseMessage={parseTransaction}
-        saveParsedTransaction={(t) => saveParsedTransaction(t, currency)}
-      />
-
-      {/* Recent expenses grouped by day */}
-      <section className="flex flex-col gap-4">
-        {loading ? (
-          <div className="flex justify-center py-6">
-            <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary" />
+        <section className="rounded-2xl border border-border bg-card px-5 pt-4 pb-2 min-w-0">
+          <div className="flex items-center justify-between mb-1">
+            <h2 className="text-sm font-semibold">Recent activity</h2>
+            {entries.length > RECENT && (
+              <button onClick={() => setShowAll(s => !s)} className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+                {showAll ? 'Show less' : <>See all <ArrowRight className="h-3.5 w-3.5" aria-hidden /></>}
+              </button>
+            )}
           </div>
-        ) : groups.length === 0 ? (
-          <p className="text-sm text-muted-foreground py-6 text-center">
-            Your money in and out will show up here. Tap Speak, Snap, or Type to add the first entry.
-          </p>
-        ) : (
-          groups.map(({ day, items }) => (
-            <div key={day}>
-              <div className="flex items-baseline justify-between px-1 mb-1.5">
-                <h2 className="text-sm font-semibold">{dayLabel(day)}</h2>
-                <span className="text-xs text-muted-foreground tabular-nums">
-                  {totalOn(day) > 0 && `${format(totalOn(day))} out`}
-                  {totalOn(day) > 0 && totalOn(day, 'in') > 0 && ' · '}
-                  {totalOn(day, 'in') > 0 && <span className="text-emerald-600 dark:text-emerald-400">{format(totalOn(day, 'in'))} in</span>}
-                </span>
-              </div>
-              <ul className="bg-card border border-border rounded-xl divide-y divide-border">
-                {items.map(e => {
-                  const { Icon, tone } = e.flow === 'in' ? MONEY_IN : CATEGORY_STYLE[e.category] ?? OTHER;
-                  return (
-                    <li key={e.flow + e.id} className="flex items-center gap-3 px-3 py-2.5">
-                      <span className={`h-9 w-9 shrink-0 rounded-full flex items-center justify-center ${tone}`}>
-                        <Icon className="h-4 w-4" aria-hidden />
-                      </span>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium truncate">{e.name}</p>
-                        <p className="text-xs text-muted-foreground">{e.category} · {e.payment_method}</p>
-                      </div>
-                      <span className={`text-sm font-semibold tabular-nums ${e.flow === 'in' ? 'text-emerald-600 dark:text-emerald-400' : ''}`}>
-                        {e.flow === 'in' ? '+' : ''}{format(e.amount)}
-                      </span>
-                      <button
-                        onClick={() => onDelete(e)}
-                        aria-label={`Delete ${e.name}`}
-                        className="p-1.5 rounded-md text-muted-foreground hover:text-destructive hover:bg-muted"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
+          {loading ? (
+            <div className="flex justify-center py-6">
+              <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary" />
             </div>
-          ))
-        )}
-      </section>
-        </div>
+          ) : entries.length === 0 ? (
+            <p className="text-sm text-muted-foreground py-6 text-center">
+              Your money in and out will show up here. Tap Speak, Snap, or Type to add the first entry.
+            </p>
+          ) : (
+            <ul className="divide-y divide-border">
+              {recent.map(e => {
+                const { Icon, tone } = e.flow === 'in' ? MONEY_IN : CATEGORY_STYLE[e.category] ?? OTHER;
+                return (
+                  <li key={e.flow + e.id} className="group flex items-center gap-3 py-3">
+                    <span className={`h-10 w-10 shrink-0 rounded-full flex items-center justify-center ${tone}`}>
+                      <Icon className="h-4 w-4" aria-hidden />
+                    </span>
+                    <div className="flex-1 min-w-0">
+                      <p className="font-medium truncate">{e.name}</p>
+                      <p className="text-sm text-muted-foreground truncate">{e.category} · {e.payment_method} · {dayLabel(e.date)}</p>
+                    </div>
+                    <span className={`font-semibold tabular-nums ${e.flow === 'in' ? 'text-emerald-600 dark:text-emerald-400' : ''}`}>
+                      {e.flow === 'in' ? '+' : ''}{format(e.amount)}
+                    </span>
+                    <button
+                      onClick={() => onDelete(e)}
+                      aria-label={`Delete ${e.name}`}
+                      className="p-1.5 rounded-md text-muted-foreground hover:text-destructive hover:bg-muted sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
 
         <aside className="flex flex-col gap-4">
           <section className="rounded-2xl border border-border bg-card p-5">
             <div className="flex justify-between text-sm font-semibold">
               <h2>Last 7 days</h2>
-              <span className="text-muted-foreground tabular-nums font-normal">{format(weekTotal)}</span>
+              <span className="text-muted-foreground tabular-nums">{format(weekTotal)}</span>
             </div>
             <div className="mt-4 flex items-end justify-center gap-2 h-20" role="img" aria-label="Spending over the last 7 days">
               {week.map(({ day, total }) => (
                 <span
                   key={day}
                   title={`${dayLabel(day)}: ${format(total)}`}
-                  className={`w-3.5 rounded-sm ${day === today ? 'bg-primary dark:bg-violet-300' : 'bg-primary/25 dark:bg-violet-400/25'}`}
+                  className={`w-3.5 rounded-sm ${day === today ? 'bg-primary dark:bg-emerald-300' : 'bg-primary/25 dark:bg-emerald-700'}`}
                   style={{ height: `${Math.max(8, (total / weekMax) * 100)}%` }}
                 />
               ))}
             </div>
           </section>
           <section className="rounded-2xl border border-border bg-card p-5">
-            <h2 className="text-sm font-semibold">Top categories this month</h2>
+            <h2 className="text-sm font-semibold">Top categories</h2>
             {topCats.length === 0 ? (
               <p className="mt-3 text-sm text-muted-foreground">No spending this month yet.</p>
             ) : topCats.map(([cat, amt], i) => (
@@ -215,7 +242,7 @@ export default function DashboardComponent() {
                   <span className="text-muted-foreground tabular-nums">{format(amt)}</span>
                 </div>
                 <div className="mt-1.5 h-2 rounded-full bg-muted overflow-hidden">
-                  <div className={`h-full rounded-full ${['bg-violet-400', 'bg-amber-400', 'bg-rose-400'][i]}`} style={{ width: `${(amt / topCats[0][1]) * 100}%` }} />
+                  <div className={`h-full rounded-full ${CAT_BAR[i]}`} style={{ width: `${(amt / topCats[0][1]) * 100}%` }} />
                 </div>
               </div>
             ))}

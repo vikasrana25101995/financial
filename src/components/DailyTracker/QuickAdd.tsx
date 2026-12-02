@@ -10,7 +10,7 @@ import { EXPENSE_CATEGORIES, PAYMENT_METHODS } from '@/components/Expenses/CORE/
 import { INCOME_CATEGORIES, PAYMENT_METHODS as INCOME_PAYMENT_METHODS } from '@/components/Income/CORE/constants';
 import type { ParsedTransaction } from '@/lib/transaction-parser';
 
-type Mode = 'voice' | 'snap' | 'form';
+export type Mode = 'voice' | 'snap' | 'form';
 type Flow = ParsedTransaction['type']; // 'expense' = money out, 'income' = money in
 
 const CATEGORIES: Record<Flow, string[]> = { expense: EXPENSE_CATEGORIES, income: INCOME_CATEGORIES };
@@ -47,10 +47,12 @@ interface Props {
   todaySpent?: string; // shows the card header with today's total; omit when the page shows it already
   parseMessage: (text: string, image?: string) => Promise<ParsedTransaction | null>;
   saveParsedTransaction: (t: ParsedTransaction) => Promise<boolean>;
+  mode?: Mode; // fixes the mode and hides the Speak/Snap/Type tabs (the caller shows its own buttons)
+  onSaved?: () => void;
 }
 
-const MODES: { id: Mode; label: string; Icon: typeof Mic; tone: string }[] = [
-  { id: 'voice', label: 'Speak', Icon: Mic, tone: 'bg-primary/10 text-primary dark:text-violet-300 ring-primary' },
+export const MODES: { id: Mode; label: string; Icon: typeof Mic; tone: string }[] = [
+  { id: 'voice', label: 'Speak', Icon: Mic, tone: 'bg-primary/10 text-primary dark:text-emerald-300 ring-primary' },
   { id: 'snap', label: 'Snap', Icon: Camera, tone: 'bg-violet-500/10 text-violet-700 dark:text-violet-300 ring-violet-500' },
   { id: 'form', label: 'Type', Icon: PenLine, tone: 'bg-amber-500/10 text-amber-800 dark:text-amber-300 ring-amber-500' },
 ];
@@ -77,8 +79,9 @@ function shrinkImage(file: File): Promise<string> {
   });
 }
 
-export default function QuickAdd({ currency, todaySpent, parseMessage, saveParsedTransaction }: Props) {
-  const [mode, setMode] = useState<Mode>('voice');
+export default function QuickAdd({ currency, todaySpent, parseMessage, saveParsedTransaction, mode: fixedMode, onSaved }: Props) {
+  const [chosenMode, setMode] = useState<Mode>('voice');
+  const mode = fixedMode ?? chosenMode;
   const [busy, setBusy] = useState(false);
   const [draft, setDraft] = useState<ParsedTransaction | null>(null);
   const [source, setSource] = useState<Mode | 'sms'>('form');
@@ -186,13 +189,14 @@ export default function QuickAdd({ currency, todaySpent, parseMessage, saveParse
       setPreview(null);
       setSmsText('');
       setForm({ type: 'expense', amount: '', name: '', category: EXPENSE_CATEGORIES[0] });
+      onSaved?.();
     }
   };
 
   const set = (patch: Partial<ParsedTransaction>) => setDraft(d => (d ? { ...d, ...patch } : d));
 
   return (
-    <div className="bg-card border border-border rounded-xl p-5 flex flex-col gap-4 shadow-sm">
+    <div className={fixedMode ? 'flex flex-col gap-4' : 'bg-card border border-border rounded-xl p-5 flex flex-col gap-4 shadow-sm'}>
       {todaySpent && (
         <div className="flex items-center justify-between">
           <h3 className="text-base font-semibold">Add expense</h3>
@@ -202,7 +206,7 @@ export default function QuickAdd({ currency, todaySpent, parseMessage, saveParse
 
       {!draft ? (
         <>
-          <div role="tablist" className="grid grid-cols-3 gap-2 sm:gap-3">
+          {!fixedMode && <div role="tablist" className="grid grid-cols-3 gap-2 sm:gap-3">
             {MODES.map(({ id, label, Icon, tone }) => (
               <button
                 key={id}
@@ -216,7 +220,7 @@ export default function QuickAdd({ currency, todaySpent, parseMessage, saveParse
                 <Icon className="h-6 w-6" aria-hidden /> {label}
               </button>
             ))}
-          </div>
+          </div>}
 
           {mode === 'voice' && (
             <div className="flex flex-col items-center gap-3 py-4 text-center">

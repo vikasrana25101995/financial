@@ -11,8 +11,9 @@ import { useAuth } from '@/lib/auth-context';
 
 export default function Sidebar() {
   const pathname = usePathname();
-  const { isOpen, isDark, toggleTheme, toggleMobileMenu, closeMobileMenu } = useSidebar();
+  const { isOpen, isDark, plan, toggleTheme, toggleMobileMenu, closeMobileMenu } = useSidebar();
   const { user, logout } = useAuth();
+  const name = user?.fullName || user?.email || '';
 
   return (
     <>
@@ -42,7 +43,8 @@ export default function Sidebar() {
         {/* Sidebar Header */}
         <div className={styles.sidebar__header}>
           <Link href="/" className={styles.sidebar__logo} onClick={closeMobileMenu}>
-            🪙 Finance
+            <span className="h-7 w-7 rounded-lg bg-gradient-to-br from-emerald-500 to-emerald-700" aria-hidden />
+            Finance
           </Link>
         </div>
 
@@ -69,23 +71,26 @@ export default function Sidebar() {
 
         {/* Sidebar Footer */}
         <div className={styles.sidebar__footer}>
-          {/* Theme Toggle */}
-          <button
-            onClick={toggleTheme}
-            className="flex items-center gap-2 p-2 rounded-md hover:bg-accent text-muted-foreground hover:text-accent-foreground transition-colors"
-            title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-          >
-            {isDark ? <Sun className="h-5 w-5 text-amber-500" /> : <Moon className="h-5 w-5" />}
-            <span className="text-sm font-medium lg:hidden xl:inline">
-              {isDark ? 'Light Mode' : 'Dark Mode'}
+          {/* Who is signed in, and their plan */}
+          <Link href="/profile" onClick={closeMobileMenu} className="flex min-w-0 items-center gap-2.5">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-100 font-bold text-emerald-700 dark:bg-emerald-900 dark:text-emerald-200">
+              {name.charAt(0).toUpperCase()}
             </span>
-          </button>
+            <span className="min-w-0">
+              <span className="block truncate text-sm font-semibold">{name}</span>
+              {plan && <span className="block text-xs text-muted-foreground">{plan === 'Starter' ? 'Free' : plan} plan</span>}
+            </span>
+          </Link>
 
-          {/* User Status / Profile Mock */}
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-muted-foreground lg:hidden xl:inline">
-              {user?.fullName || 'John Doe'}
-            </span>
+          <div className="flex items-center">
+            <button
+              onClick={toggleTheme}
+              className="p-2 rounded-md hover:bg-accent text-muted-foreground hover:text-accent-foreground transition-colors"
+              title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+              aria-label={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+            >
+              {isDark ? <Sun className="h-5 w-5 text-amber-500" /> : <Moon className="h-5 w-5" />}
+            </button>
             <button
               onClick={async () => {
                 const res = await logout();
