@@ -58,7 +58,6 @@ const MODES: { id: Mode; label: string; Icon: typeof Mic; tone: string }[] = [
 const SOURCE_LABEL: Record<Mode | 'sms', string> = { voice: 'From voice', snap: 'From snapshot', form: 'From form', sms: 'From message' };
 
 const today = () => new Date().toISOString().split('T')[0];
-const selectCls = 'flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
 // Phone photos are 5-12 MB; shrink to <=1280px JPEG before upload.
 function shrinkImage(file: File): Promise<string> {
@@ -179,7 +178,9 @@ export default function QuickAdd({ currency, todaySpent, parseMessage, saveParse
       toast.error('Enter an amount');
       return;
     }
-    if (await saveParsedTransaction(draft)) {
+    const category = draft.category.trim() || 'Other';
+    const payment_method = draft.payment_method.trim() || DEFAULT_PAY[draft.type];
+    if (await saveParsedTransaction({ ...draft, category, payment_method })) {
       setDraft(null);
       setTranscript('');
       setPreview(null);
@@ -337,8 +338,9 @@ export default function QuickAdd({ currency, todaySpent, parseMessage, saveParse
             value={draft.type}
             onChange={type => set({
               type,
-              category: CATEGORIES[type].includes(draft.category) ? draft.category : CATEGORIES[type][0],
-              payment_method: PAY_METHODS[type].includes(draft.payment_method) ? draft.payment_method : DEFAULT_PAY[type],
+              // keep custom typed values; only swap values that belong to the other flow's preset list
+              category: CATEGORIES[draft.type].includes(draft.category) && !CATEGORIES[type].includes(draft.category) ? CATEGORIES[type][0] : draft.category,
+              payment_method: PAY_METHODS[draft.type].includes(draft.payment_method) && !PAY_METHODS[type].includes(draft.payment_method) ? DEFAULT_PAY[type] : draft.payment_method,
             })}
           />
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -352,15 +354,13 @@ export default function QuickAdd({ currency, todaySpent, parseMessage, saveParse
             </div>
             <div className="flex flex-col gap-1.5">
               <Label className="text-xs text-muted-foreground">Category</Label>
-              <select className={selectCls} value={draft.category} onChange={e => set({ category: e.target.value })}>
-                {CATEGORIES[draft.type].map(c => <option key={c} value={c}>{c}</option>)}
-              </select>
+              <Input list="qa-categories" placeholder="Pick or type" value={draft.category} onChange={e => set({ category: e.target.value })} />
+              <datalist id="qa-categories">{CATEGORIES[draft.type].map(c => <option key={c} value={c} />)}</datalist>
             </div>
             <div className="flex flex-col gap-1.5">
               <Label className="text-xs text-muted-foreground">{draft.type === 'income' ? 'Received via' : 'Paid with'}</Label>
-              <select className={selectCls} value={draft.payment_method} onChange={e => set({ payment_method: e.target.value })}>
-                {Array.from(new Set([...PAY_METHODS[draft.type], draft.payment_method])).map(p => <option key={p} value={p}>{p}</option>)}
-              </select>
+              <Input list="qa-pay-methods" placeholder="Pick or type" value={draft.payment_method} onChange={e => set({ payment_method: e.target.value })} />
+              <datalist id="qa-pay-methods">{PAY_METHODS[draft.type].map(p => <option key={p} value={p} />)}</datalist>
             </div>
             <div className="flex flex-col gap-1.5">
               <Label className="text-xs text-muted-foreground">Date</Label>
