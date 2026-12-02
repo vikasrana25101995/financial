@@ -3,7 +3,7 @@
 import React from 'react';
 import {
   Trash2, UtensilsCrossed, ShoppingCart, Fuel, Home, Zap, Droplets, Wifi, ShoppingBag, Clapperboard,
-  HeartPulse, Plane, GraduationCap, Gift, TrendingUp, Receipt, ArrowDownLeft, ArrowUpRight, CalendarDays, type LucideIcon,
+  HeartPulse, Plane, GraduationCap, Gift, TrendingUp, Receipt, ArrowDownLeft, ArrowUpRight, type LucideIcon,
 } from 'lucide-react';
 import QuickAdd from '@/components/DailyTracker/QuickAdd';
 import { parseTransaction, saveParsedTransaction } from '@/components/DailyTracker/CORE/hooks';
@@ -65,8 +65,16 @@ export default function DashboardComponent() {
   const totalIn = sum('in');
   const totalOut = sum('out');
   const balance = totalIn - totalOut;
+  const month = today.slice(0, 7);
+  const monthNet = entries.filter(e => e.date.startsWith(month)).reduce((s, e) => s + (e.flow === 'in' ? e.amount : -e.amount), 0);
+  const count = (flow: Entry['flow']) => entries.filter(e => e.flow === flow).length;
+  // Top 3 spending categories this month
+  const byCat: Record<string, number> = {};
+  for (const e of entries) if (e.flow === 'out' && e.date.startsWith(month)) byCat[e.category] = (byCat[e.category] ?? 0) + e.amount;
+  const topCats = Object.entries(byCat).sort((a, b) => b[1] - a[1]).slice(0, 3);
   const week = Array.from({ length: 7 }, (_, i) => isoDay(6 - i)).map(day => ({ day, total: totalOn(day) }));
   const weekMax = Math.max(...week.map(w => w.total), 1);
+  const weekTotal = week.reduce((s, w) => s + w.total, 0);
 
   // Latest 20 entries grouped by day (list is already newest first)
   const groups: { day: string; items: Entry[] }[] = [];
@@ -85,46 +93,41 @@ export default function DashboardComponent() {
 
   const firstName = user?.fullName?.split(' ')[0];
 
-  return (
-    <div className="mx-auto w-full max-w-2xl flex flex-col gap-5 p-1 sm:p-4">
-      {/* Hero: balance (all money in − all money out), today's spend, last 7 days */}
-      <section className="rounded-2xl bg-emerald-900 text-emerald-50 p-5 sm:p-6 flex flex-col gap-5">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <p className="text-sm text-emerald-300">{greeting()}{firstName ? `, ${firstName}` : ''}</p>
-            <p className="mt-3 text-xs uppercase tracking-wider text-emerald-400">Balance</p>
-            <p className={`text-4xl font-semibold tabular-nums ${balance < 0 ? 'text-rose-300' : ''}`}>
-              {balance < 0 ? '−' : ''}{format(Math.abs(balance))}
-            </p>
-          </div>
-          <div className="flex flex-col items-end gap-1.5">
-            <div className="flex items-end gap-1.5 h-16" role="img" aria-label="Spending over the last 7 days">
-              {week.map(({ day, total }) => (
-                <span
-                  key={day}
-                  title={`${dayLabel(day)}: ${format(total)}`}
-                  className={`w-2.5 sm:w-3 rounded-sm ${day === today ? 'bg-emerald-300' : 'bg-emerald-700'}`}
-                  style={{ height: `${Math.max(8, (total / weekMax) * 100)}%` }}
-                />
-              ))}
-            </div>
-            <span className="text-[11px] text-emerald-400">Last 7 days</span>
-          </div>
-        </div>
-        <div className="grid grid-cols-3 gap-2 text-sm">
-          {[
-            { label: 'Money in', value: totalIn, Icon: ArrowDownLeft },
-            { label: 'Money out', value: totalOut, Icon: ArrowUpRight },
-            { label: `Today${todayCount ? ` · ${todayCount}` : ''}`, value: todayTotal, Icon: CalendarDays },
-          ].map(({ label, value, Icon }) => (
-            <div key={label} className="rounded-xl bg-emerald-800/60 px-3 py-2 min-w-0">
-              <p className="flex items-center gap-1 text-xs text-emerald-300"><Icon className="h-3.5 w-3.5" aria-hidden /> {label}</p>
-              <p className="font-semibold tabular-nums truncate">{format(value)}</p>
-            </div>
-          ))}
-        </div>
-      </section>
+  const monthName = new Date().toLocaleDateString('en-IN', { month: 'long' });
+  const signed = (n: number) => `${n < 0 ? '−' : '+'}${format(Math.abs(n))}`;
 
+  return (
+    <div className="mx-auto w-full max-w-6xl flex flex-col gap-5 p-1 sm:p-4">
+      <header>
+        <p className="text-sm text-muted-foreground">{greeting()}{firstName ? `, ${firstName}` : ''}</p>
+        <h1 className="text-2xl font-bold tracking-tight">{monthName} overview</h1>
+      </header>
+
+      <div className="grid gap-4 lg:grid-cols-[1.3fr_1fr_1fr]">
+        {/* Balance = all money in − all money out */}
+        <section className="rounded-2xl p-5 sm:p-6 bg-primary text-primary-foreground dark:bg-gradient-to-br dark:from-violet-700 dark:to-violet-950">
+          <p className="text-xs uppercase tracking-wider opacity-80">Balance</p>
+          <p className={`mt-1 text-4xl sm:text-5xl font-semibold tabular-nums ${balance < 0 ? 'text-rose-200' : ''}`}>
+            {balance < 0 ? '−' : ''}{format(Math.abs(balance))}
+          </p>
+          <p className="mt-2 text-sm opacity-85 tabular-nums">{signed(monthNet)} this month</p>
+        </section>
+        <section className="rounded-2xl border border-border bg-card p-5">
+          <p className="flex items-center gap-1 text-sm text-muted-foreground"><ArrowDownLeft className="h-4 w-4" aria-hidden /> Money in</p>
+          <p className="mt-2 text-3xl font-semibold tabular-nums text-emerald-600 dark:text-emerald-400 truncate">{format(totalIn)}</p>
+          <p className="mt-1 text-xs text-muted-foreground">{count('in')} {count('in') === 1 ? 'entry' : 'entries'}</p>
+        </section>
+        <section className="rounded-2xl border border-border bg-card p-5">
+          <p className="flex items-center gap-1 text-sm text-muted-foreground"><ArrowUpRight className="h-4 w-4" aria-hidden /> Money out</p>
+          <p className="mt-2 text-3xl font-semibold tabular-nums truncate">{format(totalOut)}</p>
+          <p className="mt-1 text-xs text-muted-foreground tabular-nums">
+            {count('out')} {count('out') === 1 ? 'entry' : 'entries'}{todayCount ? ` · ${format(todayTotal)} today` : ''}
+          </p>
+        </section>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-[2.3fr_1fr] items-start">
+        <div className="flex flex-col gap-4 min-w-0">
       <QuickAdd
         currency={currency}
         parseMessage={parseTransaction}
@@ -135,7 +138,7 @@ export default function DashboardComponent() {
       <section className="flex flex-col gap-4">
         {loading ? (
           <div className="flex justify-center py-6">
-            <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-emerald-600" />
+            <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary" />
           </div>
         ) : groups.length === 0 ? (
           <p className="text-sm text-muted-foreground py-6 text-center">
@@ -182,6 +185,43 @@ export default function DashboardComponent() {
           ))
         )}
       </section>
+        </div>
+
+        <aside className="flex flex-col gap-4">
+          <section className="rounded-2xl border border-border bg-card p-5">
+            <div className="flex justify-between text-sm font-semibold">
+              <h2>Last 7 days</h2>
+              <span className="text-muted-foreground tabular-nums font-normal">{format(weekTotal)}</span>
+            </div>
+            <div className="mt-4 flex items-end justify-center gap-2 h-20" role="img" aria-label="Spending over the last 7 days">
+              {week.map(({ day, total }) => (
+                <span
+                  key={day}
+                  title={`${dayLabel(day)}: ${format(total)}`}
+                  className={`w-3.5 rounded-sm ${day === today ? 'bg-primary dark:bg-violet-300' : 'bg-primary/25 dark:bg-violet-400/25'}`}
+                  style={{ height: `${Math.max(8, (total / weekMax) * 100)}%` }}
+                />
+              ))}
+            </div>
+          </section>
+          <section className="rounded-2xl border border-border bg-card p-5">
+            <h2 className="text-sm font-semibold">Top categories this month</h2>
+            {topCats.length === 0 ? (
+              <p className="mt-3 text-sm text-muted-foreground">No spending this month yet.</p>
+            ) : topCats.map(([cat, amt], i) => (
+              <div key={cat} className="mt-3 text-sm">
+                <div className="flex justify-between gap-2">
+                  <span className="truncate">{cat}</span>
+                  <span className="text-muted-foreground tabular-nums">{format(amt)}</span>
+                </div>
+                <div className="mt-1.5 h-2 rounded-full bg-muted overflow-hidden">
+                  <div className={`h-full rounded-full ${['bg-violet-400', 'bg-amber-400', 'bg-rose-400'][i]}`} style={{ width: `${(amt / topCats[0][1]) * 100}%` }} />
+                </div>
+              </div>
+            ))}
+          </section>
+        </aside>
+      </div>
     </div>
   );
 }

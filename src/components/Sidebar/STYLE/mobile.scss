@@ -48,12 +48,13 @@
     }
 
     &--active {
-      background-color: var(--primary);
-      color: var(--primary-foreground);
+      background-color: var(--sidebar-accent);
+      color: var(--sidebar-accent-foreground);
+      font-weight: 600;
 
       &:hover {
-        background-color: var(--primary);
-        color: var(--primary-foreground);
+        background-color: var(--sidebar-accent);
+        color: var(--sidebar-accent-foreground);
       }
     }
   }

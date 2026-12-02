@@ -50,7 +50,7 @@ interface Props {
 }
 
 const MODES: { id: Mode; label: string; Icon: typeof Mic; tone: string }[] = [
-  { id: 'voice', label: 'Speak', Icon: Mic, tone: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 ring-emerald-500' },
+  { id: 'voice', label: 'Speak', Icon: Mic, tone: 'bg-primary/10 text-primary dark:text-violet-300 ring-primary' },
   { id: 'snap', label: 'Snap', Icon: Camera, tone: 'bg-violet-500/10 text-violet-700 dark:text-violet-300 ring-violet-500' },
   { id: 'form', label: 'Type', Icon: PenLine, tone: 'bg-amber-500/10 text-amber-800 dark:text-amber-300 ring-amber-500' },
 ];
@@ -225,7 +225,7 @@ export default function QuickAdd({ currency, todaySpent, parseMessage, saveParse
                 disabled={busy}
                 aria-label={listening ? 'Stop recording' : 'Start recording'}
                 className={`h-20 w-20 rounded-full flex items-center justify-center transition-colors disabled:opacity-50 ${
-                  listening ? 'bg-red-500 text-white animate-pulse' : 'bg-emerald-600 text-white hover:bg-emerald-700'
+                  listening ? 'bg-red-500 text-white animate-pulse' : 'bg-primary text-primary-foreground hover:bg-primary/90'
                 }`}
               >
                 {busy ? <LoaderCircle className="h-7 w-7 animate-spin" /> : listening ? <Square className="h-7 w-7" /> : <Mic className="h-8 w-8" />}
@@ -293,14 +293,14 @@ export default function QuickAdd({ currency, todaySpent, parseMessage, saveParse
                     aria-checked={form.category === cat}
                     onClick={() => setForm(f => ({ ...f, category: cat }))}
                     className={`text-xs px-3 py-1 rounded-full border transition-colors ${
-                      form.category === cat ? 'bg-emerald-600 text-white border-emerald-600' : 'border-border text-muted-foreground hover:text-foreground'
+                      form.category === cat ? 'bg-primary text-primary-foreground border-primary' : 'border-border text-muted-foreground hover:text-foreground'
                     }`}
                   >
                     {cat}
                   </button>
                 ))}
               </div>
-              <Button type="submit" className="h-10 bg-emerald-700 hover:bg-emerald-800 text-white">Continue</Button>
+              <Button type="submit" className="h-10">Continue</Button>
 
               <button type="button" onClick={() => setSmsOpen(o => !o)} className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1 self-start">
                 <MessageSquareText className="h-3.5 w-3.5" /> {smsOpen ? 'Hide message paste' : 'Paste a bank SMS instead'}
@@ -372,7 +372,7 @@ export default function QuickAdd({ currency, todaySpent, parseMessage, saveParse
             </div>
           </div>
           <div className="flex gap-2 mt-1">
-            <Button onClick={onSave} className="flex-1 h-10 bg-emerald-700 hover:bg-emerald-800 text-white">Save {draft.type === 'income' ? 'income' : 'expense'}</Button>
+            <Button onClick={onSave} className="flex-1 h-10">Save {draft.type === 'income' ? 'income' : 'expense'}</Button>
             <Button variant="outline" onClick={() => setDraft(null)} className="h-10 px-5">Discard</Button>
           </div>
         </div>
