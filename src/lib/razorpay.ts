@@ -28,7 +28,9 @@ export async function rzp<T = RazorpaySubscription>(path: string, method = 'GET'
     body: body && JSON.stringify(body),
   });
   const json = await res.json();
-  if (!res.ok) throw new Error(json?.error?.description ?? `Razorpay request failed (${res.status})`);
+  if (!res.ok) {
+    throw Object.assign(new Error(json?.error?.description ?? `Razorpay request failed (${res.status})`), { status: res.status });
+  }
   return json;
 }
 

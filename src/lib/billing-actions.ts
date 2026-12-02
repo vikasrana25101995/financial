@@ -16,7 +16,15 @@ async function account() {
       .eq('id', userId)
       .single<{ full_name: string | null; razorpay_subscription_id: string | null }>(),
   ))!;
-  const current = row.razorpay_subscription_id ? await rzp(`/subscriptions/${row.razorpay_subscription_id}`) : null;
+  // Razorpay answers 404 (or 400 for a malformed id) for a subscription it doesn't know, e.g. a
+  // test-mode one once the site uses live keys. Treat that as no subscription; other failures
+  // (network, auth) still throw.
+  const current = row.razorpay_subscription_id
+    ? await rzp(`/subscriptions/${row.razorpay_subscription_id}`).catch((e: { status?: number }) => {
+        if (e.status === 404 || e.status === 400) return null;
+        throw e;
+      })
+    : null;
   return { userId, name: row.full_name, live: current && PAYING.includes(current.status) ? current : null };
 }
 
