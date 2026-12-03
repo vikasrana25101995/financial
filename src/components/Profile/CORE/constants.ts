@@ -10,6 +10,28 @@ export const SUPPORTED_CURRENCIES = [
   { code: 'JPY', label: 'JPY (¥) - Japanese Yen' }
 ];
 
+// Monthly OpenAI uses per plan, enforced by src/lib/ai-limits.ts. Why these numbers: requirements-ai-limits.md.
+export type AiKind = 'snapshot' | 'voice' | 'text' | 'insights';
+export type Tier = 'Starter' | 'Pro' | 'Premium';
+
+export const AI_LIMITS: Record<Tier, Record<AiKind, number>> = {
+  Starter: { snapshot: 10, voice: 30, text: 100, insights: 0 },
+  Pro: { snapshot: 60, voice: 150, text: 2000, insights: 100 },
+  Premium: { snapshot: 200, voice: 400, text: 2000, insights: 300 },
+};
+
+// Pricing card lines, built from AI_LIMITS so the cards always match what the server enforces.
+const limitLines = (tier: Tier) => {
+  const l = AI_LIMITS[tier];
+  const n = (v: number) => v.toLocaleString('en-IN');
+  return [
+    `${n(l.snapshot)} bill & receipt scans / month`,
+    `${n(l.text)} AI voice & SMS reads / month`,
+    `${n(l.voice)} Brave & Firefox voice notes / month`,
+    ...(l.insights > 0 ? [`${n(l.insights)} AI insights / month`] : []),
+  ];
+};
+
 // Prices are in INR. Paid plan ids must match the keys in src/lib/razorpay.ts.
 export const PRICING_TIERS: PricingTier[] = [
   {
@@ -23,6 +45,7 @@ export const PRICING_TIERS: PricingTier[] = [
       'Quick add by voice, photo or form',
       'Dashboard overview',
       'Any currency',
+      ...limitLines('Starter'),
     ]
   },
   {
@@ -37,6 +60,7 @@ export const PRICING_TIERS: PricingTier[] = [
       '"Can I afford this?" checker',
       'Savings goals & future purchases',
       'EMI and subscription tracking',
+      ...limitLines('Pro'),
     ],
     isPopular: true,
     badge: 'Most popular'
@@ -54,6 +78,7 @@ export const PRICING_TIERS: PricingTier[] = [
       'Detailed reports',
       'Auto-import from bank SMS',
       'Priority support',
+      ...limitLines('Premium'),
     ],
     badge: 'Best value'
   }

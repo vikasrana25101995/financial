@@ -45,7 +45,7 @@ function FlowToggle({ value, onChange }: { value: Flow; onChange: (f: Flow) => v
 interface Props {
   currency: string;
   todaySpent?: string; // shows the card header with today's total; omit when the page shows it already
-  parseMessage: (text: string, image?: string) => Promise<ParsedTransaction | null>;
+  parseMessage: (text: string, image?: string) => Promise<ParsedTransaction[] | null>;
   saveParsedTransaction: (t: ParsedTransaction) => Promise<boolean>;
   mode?: Mode; // fixes the mode and hides the Speak/Snap/Type tabs (the caller shows its own buttons)
   onSaved?: () => void;
@@ -84,10 +84,13 @@ export default function QuickAdd({ currency, todaySpent, parseMessage, saveParse
   const mode = fixedMode ?? chosenMode;
   const [busy, setBusy] = useState(false);
   const [draft, setDraft] = useState<ParsedTransaction | null>(null);
+  const [queue, setQueue] = useState<ParsedTransaction[]>([]); // remaining line items from one snapshot
+  const [total, setTotal] = useState(1);
   const [source, setSource] = useState<Mode | 'sms'>('form');
 
   // voice
-  const recRef = useRef<any>(null);
+  const recRef = useRef<any>(null); // SpeechRecognition or MediaRecorder: both stop with .stop()
+  const recordOnly = useRef(false);
   const [listening, setListening] = useState(false);
   const [transcript, setTranscript] = useState('');
 
@@ -105,8 +108,10 @@ export default function QuickAdd({ currency, todaySpent, parseMessage, saveParse
     setBusy(true);
     try {
       const data = await parseMessage(text, image);
-      if (data) {
-        setDraft(data);
+      if (data?.length) {
+        setDraft(data[0]);
+        setQueue(data.slice(1));
+        setTotal(data.length);
         setSource(from);
       }
     } finally {
@@ -114,14 +119,65 @@ export default function QuickAdd({ currency, todaySpent, parseMessage, saveParse
     }
   };
 
+  // Fallback when the browser can't turn speech into text itself: record audio, transcribe it on the server.
+  const startRecorder = async () => {
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+      toast.error("Your browser can't record audio. Use Snap or Type instead.");
+      return;
+    }
+    let stream: MediaStream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch {
+      toast.error('Allow microphone access to use voice input');
+      return;
+    }
+    const rec = new MediaRecorder(stream);
+    const chunks: Blob[] = [];
+    rec.ondataavailable = e => chunks.push(e.data);
+    const cap = setTimeout(() => rec.state === 'recording' && rec.stop(), 60_000); // a spoken expense never needs a minute
+    rec.onstop = async () => {
+      clearTimeout(cap);
+      stream.getTracks().forEach(t => t.stop());
+      setListening(false);
+      const type = rec.mimeType || 'audio/webm';
+      const blob = new Blob(chunks, { type });
+      if (blob.size < 1000) return; // tapped stop straight away
+      const ext = type.includes('mp4') ? 'mp4' : type.includes('ogg') ? 'ogg' : 'webm';
+      const body = new FormData();
+      body.append('audio', blob, `voice.${ext}`);
+      setBusy(true);
+      try {
+        const data = await (await fetch('/api/transcribe', { method: 'POST', body })).json();
+        if (!data.success) toast.error(data.error || "Couldn't hear that. Try again.");
+        else if (!data.text) toast.error("Couldn't hear that. Try again.");
+        else {
+          setTranscript(data.text);
+          await runParse(data.text, 'voice');
+        }
+      } catch {
+        toast.error("Couldn't hear that. Try again.");
+      } finally {
+        setBusy(false);
+      }
+    };
+    recRef.current = rec;
+    setTranscript('');
+    rec.start();
+    setListening(true);
+  };
+
   const toggleVoice = () => {
     if (listening) {
       recRef.current?.stop();
       return;
     }
-    const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    // Brave ships the speech API but blocks the Google service behind it, so every try ends in a 'network' error.
+    const SR = recordOnly.current || (navigator as any).brave
+      ? null
+      : (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (!SR) {
-      toast.error("Your browser doesn't support voice input. Try Chrome, Edge, or Safari.");
+      startRecorder();
       return;
     }
     const rec = new SR();
@@ -135,6 +191,10 @@ export default function QuickAdd({ currency, todaySpent, parseMessage, saveParse
     };
     rec.onerror = (e: any) => {
       if (e.error === 'not-allowed') toast.error('Allow microphone access to use voice input');
+      else if (e.error === 'network' || e.error === 'service-not-allowed') {
+        recordOnly.current = true; // speech service unreachable here: record and transcribe from now on
+        toast.error('Voice switched to recording mode. Tap the mic again.');
+      }
       else if (e.error !== 'no-speech' && e.error !== 'aborted') toast.error("Couldn't hear that. Try again.");
     };
     rec.onend = () => {
@@ -172,7 +232,21 @@ export default function QuickAdd({ currency, todaySpent, parseMessage, saveParse
       type: form.type, name, amount, currency, category: form.category, date: today(),
       payment_method: DEFAULT_PAY[form.type], merchant: name, notes: ''
     });
+    setQueue([]);
+    setTotal(1);
     setSource('form');
+  };
+
+  // Moves to the next line item; true when there was one.
+  const next = () => {
+    if (!queue.length) return false;
+    setDraft(queue[0]);
+    setQueue(queue.slice(1));
+    return true;
+  };
+
+  const onDiscard = () => {
+    if (!next()) setDraft(null);
   };
 
   const onSave = async () => {
@@ -184,6 +258,7 @@ export default function QuickAdd({ currency, todaySpent, parseMessage, saveParse
     const category = draft.category.trim() || 'Other';
     const payment_method = draft.payment_method.trim() || DEFAULT_PAY[draft.type];
     if (await saveParsedTransaction({ ...draft, category, payment_method })) {
+      if (next()) return;
       setDraft(null);
       setTranscript('');
       setPreview(null);
@@ -335,7 +410,7 @@ export default function QuickAdd({ currency, todaySpent, parseMessage, saveParse
       ) : (
         <div className="flex flex-col gap-3">
           <div className="flex items-center justify-between">
-            <span className="text-sm font-medium">Check and save</span>
+            <span className="text-sm font-medium">Check and save{total > 1 && ` · ${total - queue.length} of ${total}`}</span>
             <span className="text-xs px-2.5 py-0.5 rounded-full bg-muted text-muted-foreground">{SOURCE_LABEL[source]}</span>
           </div>
           <FlowToggle
@@ -377,7 +452,7 @@ export default function QuickAdd({ currency, todaySpent, parseMessage, saveParse
           </div>
           <div className="flex gap-2 mt-1">
             <Button onClick={onSave} className="flex-1 h-10">Save {draft.type === 'income' ? 'income' : 'expense'}</Button>
-            <Button variant="outline" onClick={() => setDraft(null)} className="h-10 px-5">Discard</Button>
+            <Button variant="outline" onClick={onDiscard} className="h-10 px-5">{queue.length ? 'Skip' : 'Discard'}</Button>
           </div>
         </div>
       )}

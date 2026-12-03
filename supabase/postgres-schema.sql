@@ -191,6 +191,28 @@ CREATE TABLE IF NOT EXISTS public.feedback (
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
+-- Monthly AI usage per user and kind (snapshot, voice, text, insights). Limits live in src/lib/ai-limits.ts.
+CREATE TABLE IF NOT EXISTS public.ai_usage (
+    user_id UUID REFERENCES public.profiles(id) ON DELETE CASCADE,
+    month TEXT NOT NULL, -- YYYY-MM, UTC
+    kind TEXT NOT NULL,
+    count INT DEFAULT 0 NOT NULL,
+    PRIMARY KEY (user_id, month, kind)
+);
+
+-- Counts one use and returns true, or returns NULL (no row) when the month's limit is used up.
+-- One statement, so parallel requests can't go over the limit.
+CREATE OR REPLACE FUNCTION public.use_ai_quota(p_user UUID, p_kind TEXT, p_limit INT)
+RETURNS BOOLEAN LANGUAGE sql AS $$
+  INSERT INTO public.ai_usage AS u (user_id, month, kind, count)
+  VALUES (p_user, to_char(NOW() AT TIME ZONE 'utc', 'YYYY-MM'), p_kind, 1)
+  ON CONFLICT (user_id, month, kind) DO UPDATE SET count = u.count + 1 WHERE u.count < p_limit
+  RETURNING TRUE;
+$$;
+-- Functions are executable by PUBLIC by default: only the server may count usage.
+REVOKE EXECUTE ON FUNCTION public.use_ai_quota(UUID, TEXT, INT) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.use_ai_quota(UUID, TEXT, INT) TO service_role;
+
 -- Supabase: the app talks to these tables only from the server with the service_role key.
 -- Lock the public schema away from the anon/authenticated API roles (incl. tables added later),
 -- so the public anon key can't read users/expenses. No-op on plain Postgres where these roles don't exist.

@@ -12,6 +12,8 @@ import { parseTransaction, saveParsedTransaction } from '@/components/DailyTrack
 import { useExpenses } from '@/components/Expenses/CORE/hooks';
 import { useIncome } from '@/components/Income/CORE/hooks';
 import { useAuth } from '@/lib/auth-context';
+import { db } from '@/lib/db';
+import { toast } from 'sonner';
 
 const CATEGORY_STYLE: Record<string, { Icon: LucideIcon; tone: string }> = {
   Food: { Icon: UtensilsCrossed, tone: 'bg-orange-500/15 text-orange-600 dark:text-orange-300' },
@@ -61,6 +63,7 @@ export default function DashboardComponent() {
   const { incomes, deleteIncome } = useIncome();
   const [addMode, setAddMode] = React.useState<Mode | null>(null);
   const [showAll, setShowAll] = React.useState(false);
+  const [editing, setEditing] = React.useState<{ key: string; value: string } | null>(null);
 
   // One list of money out (expenses) and money in (incomes), newest day first
   type Entry = { id: string; flow: 'out' | 'in'; name: string; category: string; payment_method: string; date: string; amount: number };
@@ -99,6 +102,20 @@ export default function DashboardComponent() {
 
   const onDelete = (e: Entry) => {
     if (window.confirm(`Delete "${e.name}"?`)) (e.flow === 'in' ? deleteIncome : deleteExpense)(e.id);
+  };
+
+  // Inline cost edit on a recent entry; every list reloads on 'pf_data_updated'.
+  const saveAmount = async (e: Entry, value: string) => {
+    const amount = parseFloat(value);
+    setEditing(null);
+    if (!amount || amount <= 0 || amount === e.amount) return;
+    try {
+      await (e.flow === 'in' ? db.updateIncome(e.id, { amount }) : db.updateExpense(e.id, { amount }));
+      window.dispatchEvent(new Event('pf_data_updated'));
+      toast.success(`Updated ${e.name} to ${format(amount)}`);
+    } catch {
+      toast.error('Failed to update amount');
+    }
   };
 
   const firstName = user?.fullName?.split(' ')[0];
@@ -197,9 +214,33 @@ export default function DashboardComponent() {
                       <p className="font-medium truncate">{e.name}</p>
                       <p className="text-sm text-muted-foreground truncate">{e.category} · {e.payment_method} · {dayLabel(e.date)}</p>
                     </div>
-                    <span className={`font-semibold tabular-nums ${e.flow === 'in' ? 'text-emerald-600 dark:text-emerald-400' : ''}`}>
-                      {e.flow === 'in' ? '+' : ''}{format(e.amount)}
-                    </span>
+                    {editing?.key === e.flow + e.id ? (
+                      <input
+                        type="number"
+                        inputMode="decimal"
+                        step="0.01"
+                        min="0"
+                        autoFocus
+                        aria-label={`Amount for ${e.name}`}
+                        value={editing.value}
+                        onChange={ev => setEditing({ key: e.flow + e.id, value: ev.target.value })}
+                        onBlur={ev => (ev.currentTarget.dataset.cancel ? setEditing(null) : saveAmount(e, ev.currentTarget.value))}
+                        onKeyDown={ev => {
+                          if (ev.key === 'Escape') ev.currentTarget.dataset.cancel = '1';
+                          if (ev.key === 'Enter' || ev.key === 'Escape') ev.currentTarget.blur();
+                        }}
+                        className="w-28 rounded-md border border-input bg-background px-2 py-1 text-right font-semibold tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      />
+                    ) : (
+                      <button
+                        onClick={() => setEditing({ key: e.flow + e.id, value: String(e.amount) })}
+                        aria-label={`Edit amount for ${e.name}`}
+                        title="Edit amount"
+                        className={`font-semibold tabular-nums rounded-md px-1.5 py-0.5 hover:bg-muted ${e.flow === 'in' ? 'text-emerald-600 dark:text-emerald-400' : ''}`}
+                      >
+                        {e.flow === 'in' ? '+' : ''}{format(e.amount)}
+                      </button>
+                    )}
                     <button
                       onClick={() => onDelete(e)}
                       aria-label={`Delete ${e.name}`}
