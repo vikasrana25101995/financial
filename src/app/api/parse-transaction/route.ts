@@ -19,8 +19,8 @@ export async function POST(request: Request) {
       if (typeof image !== 'string' || !image.startsWith('data:image/') || image.length > 6_000_000) {
         return NextResponse.json({ success: false, error: 'Image must be a picture under 4 MB' }, { status: 400 });
       }
-      const parsed = await parseTransactionMessage(typeof message === 'string' ? message : '(see attached image)', image);
-      return NextResponse.json({ success: true, saved: false, data: parsed });
+      const items = await parseTransactionMessage(typeof message === 'string' ? message : '(see attached image)', image);
+      return NextResponse.json({ success: true, saved: false, data: items });
     }
 
     if (!message || typeof message !== 'string') {
@@ -28,7 +28,8 @@ export async function POST(request: Request) {
     }
 
     // 1. Parse the transaction message using our utility
-    const parsed = await parseTransactionMessage(message);
+    // Text keeps its single-object response (webhook/mobile callers rely on it).
+    const [parsed] = await parseTransactionMessage(message);
 
     // 2. If save option is requested, verify authentication and insert into database
     if (save) {

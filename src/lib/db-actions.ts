@@ -257,6 +257,13 @@ export async function addIncome(income: any) {
   return mapIncome(row);
 }
 
+export async function updateIncome(id: string, income: { amount?: number }) {
+  const userId = await getUserId();
+  const row = await updateOwned('income', id, userId, { amount: income.amount });
+  if (!row) throw new Error('Income not found or unauthorized');
+  return mapIncome(row);
+}
+
 export async function deleteIncome(id: string) {
   const userId = await getUserId();
   return deleteOwned('income', id, userId);

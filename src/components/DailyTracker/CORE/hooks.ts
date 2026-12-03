@@ -7,6 +7,7 @@ import { useAuth } from '@/lib/auth-context';
 
 // Shared by the add-expense card on any page: read a transaction from text or an image, then save it.
 // Saving fires 'pf_data_updated', which every list and summary listens to.
+// Always resolves to a list: a snapshot of a bill gives one entry per line item.
 export async function parseTransaction(messageText: string, image?: string) {
   try {
     const response = await fetch('/api/parse-transaction', {
@@ -15,7 +16,7 @@ export async function parseTransaction(messageText: string, image?: string) {
       body: JSON.stringify(image ? { message: messageText, image } : { message: messageText })
     });
     const resData = await response.json();
-    if (resData.success) return resData.data;
+    if (resData.success) return [].concat(resData.data);
     toast.error(resData.error || 'Failed to parse message');
     return null;
   } catch (err: any) {

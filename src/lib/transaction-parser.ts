@@ -14,17 +14,20 @@ export interface ParsedTransaction {
 }
 
 // imageDataUrl: optional receipt/bill/UPI screenshot (data: URL). Requires OPENAI_API_KEY; no heuristic fallback for images.
-export async function parseTransactionMessage(message: string, imageDataUrl?: string): Promise<ParsedTransaction> {
+// Returns one entry per line item: a bill listing Rent, Water and Electricity gives three, never the total.
+export async function parseTransactionMessage(message: string, imageDataUrl?: string): Promise<ParsedTransaction[]> {
   const apiKey = process.env.OPENAI_API_KEY;
   const currentDate = new Date().toISOString().split('T')[0];
 
   if (apiKey) {
     try {
-      const prompt = `You are an expert financial assistant. Parse the following bank transaction message, SMS text, spoken note, or the attached receipt/bill/payment screenshot into a structured JSON object representing the transaction.
+      const prompt = `You are an expert financial assistant. Parse the following bank transaction message, SMS text, spoken note, or the attached receipt/bill/payment screenshot into structured JSON.
+
+If it lists several separate charges (e.g. a bill with Rent, Water, Electricity lines), return one transaction per charge with its own amount and category. Do NOT return the Total / Subtotal / Grand total / Amount due row as a transaction; only fall back to the total when no individual charges are shown. A single payment or message is one transaction.
 
 Transaction Message: "${message}"
 
-Output JSON schema:
+Output JSON schema: { "transactions": [ <transaction>, ... ] } where each <transaction> is:
 {
   "type": "expense" | "income",
   "name": "string (Merchant name or source of income)",
@@ -61,8 +64,9 @@ Output strictly valid JSON. Do not include any markdown wrappers or text outside
       if (res.ok) {
         const json = await res.json();
         const contentStr = json.choices[0].message.content.trim();
-        const content = JSON.parse(contentStr);
-        return {
+        const parsed = JSON.parse(contentStr);
+        const list: Record<string, string>[] = Array.isArray(parsed.transactions) ? parsed.transactions : [parsed];
+        const items = list.map((content): ParsedTransaction => ({
           type: content.type === 'income' ? 'income' : 'expense',
           name: content.name || 'Unknown',
           amount: parseFloat(content.amount) || 0,
@@ -72,8 +76,12 @@ Output strictly valid JSON. Do not include any markdown wrappers or text outside
           payment_method: content.payment_method || 'Other',
           merchant: content.merchant || content.name || 'Unknown',
           notes: content.notes || 'Parsed via AI'
-        };
+        }));
+        if (items.length) return items;
       }
+      // e.g. 429 "no credits remaining" or 401 bad key: log why, then fall back below.
+      const err = await res.json().catch(() => null);
+      console.warn(`OpenAI parsing failed (${res.status}): ${err?.error?.message ?? 'unknown error'}`);
     } catch (e) {
       console.warn('OpenAI parsing failed, using intelligent heuristic fallback', e);
     }
@@ -84,7 +92,7 @@ Output strictly valid JSON. Do not include any markdown wrappers or text outside
   }
 
   // Fallback Heuristic parsing
-  return parseHeuristically(message, currentDate);
+  return [parseHeuristically(message, currentDate)];
 }
 
 function parseHeuristically(message: string, currentDate: string): ParsedTransaction {
