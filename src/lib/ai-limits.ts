@@ -1,14 +1,5 @@
 import { db } from './supabase-server';
-
-// Monthly OpenAI uses per plan. Why these numbers: requirements-ai-limits.md.
-export type AiKind = 'snapshot' | 'voice' | 'text' | 'insights';
-type Tier = 'Starter' | 'Pro' | 'Premium';
-
-export const AI_LIMITS: Record<Tier, Record<AiKind, number>> = {
-  Starter: { snapshot: 10, voice: 30, text: 100, insights: 0 },
-  Pro: { snapshot: 60, voice: 150, text: 2000, insights: 100 },
-  Premium: { snapshot: 200, voice: 400, text: 2000, insights: 300 },
-};
+import { AI_LIMITS, type AiKind, type Tier } from '@/components/Profile/CORE/constants';
 
 const LABEL: Record<AiKind, string> = {
   snapshot: 'snapshots',

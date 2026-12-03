@@ -60,13 +60,13 @@ It adds the `ai_usage` table and the `use_ai_quota` function.
 
 ## Where it lives
 
-- Limits and the check: `src/lib/ai-limits.ts` (change numbers in `AI_LIMITS`)
+- Limit numbers: `AI_LIMITS` in `src/components/Profile/CORE/constants.ts`. The pricing cards (landing page and Profile) show lines built from it, so changing a number there updates the cards too.
+- The check: `src/lib/ai-limits.ts`
 - Counting: `public.ai_usage` table + `public.use_ai_quota()` in `supabase/postgres-schema.sql`
 - Checks: `src/app/api/parse-transaction/route.ts`, `src/app/api/transcribe/route.ts`, `src/app/api/ai-plan/route.ts`
 
 ## Later (not built)
 
 - Show "7 of 10 snapshots left" in the app.
-- List the limits on the pricing cards.
 - Switch voice to `gpt-4o-mini-transcribe` (about half the price of `whisper-1`, which is being deprecated).
 - Try `detail: "low"` for snapshots (~₹0.05 instead of ~₹0.36) after testing it on real bills.
