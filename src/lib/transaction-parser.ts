@@ -15,8 +15,9 @@ export interface ParsedTransaction {
 
 // imageDataUrl: optional receipt/bill/UPI screenshot (data: URL). Requires OPENAI_API_KEY; no heuristic fallback for images.
 // Returns one entry per line item: a bill listing Rent, Water and Electricity gives three, never the total.
-export async function parseTransactionMessage(message: string, imageDataUrl?: string): Promise<ParsedTransaction[]> {
-  const apiKey = process.env.OPENAI_API_KEY;
+// ai: false skips OpenAI and uses the built-in reader (signed-out callers, or over the monthly limit).
+export async function parseTransactionMessage(message: string, imageDataUrl?: string, ai = true): Promise<ParsedTransaction[]> {
+  const apiKey = ai ? process.env.OPENAI_API_KEY : undefined;
   const currentDate = new Date().toISOString().split('T')[0];
 
   if (apiKey) {

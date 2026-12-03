@@ -3,9 +3,10 @@ import { SixWeekPlanResult, AffordabilityResult, FinancialContext } from './fina
 export async function generateAIPlanInsights(
   plan: SixWeekPlanResult,
   ctx: FinancialContext,
-  currency: string = 'INR'
+  currency: string = 'INR',
+  ai = true // false: rule-based text only (over the monthly AI limit)
 ): Promise<{ strategicSummary: string; weeklyTactics: string[]; topRecommendation: string }> {
-  const apiKey = process.env.OPENAI_API_KEY;
+  const apiKey = ai ? process.env.OPENAI_API_KEY : undefined;
 
   if (apiKey) {
     try {
@@ -75,9 +76,10 @@ Output strictly valid JSON with keys: "strategicSummary", "weeklyTactics", "topR
 
 export async function generateAIAffordabilityExplanation(
   evaluation: AffordabilityResult,
-  currency: string = 'INR'
+  currency: string = 'INR',
+  ai = true
 ): Promise<string> {
-  const apiKey = process.env.OPENAI_API_KEY;
+  const apiKey = ai ? process.env.OPENAI_API_KEY : undefined;
 
   if (apiKey) {
     try {
