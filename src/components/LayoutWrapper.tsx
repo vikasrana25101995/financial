@@ -63,7 +63,7 @@ export default function LayoutWrapper({ children }: { children: React.ReactNode 
   return (
     <>
       <Sidebar />
-      <main className="flex-1 overflow-y-auto p-4 lg:p-8 pt-16 lg:pt-8 w-full max-w-[1400px] mx-auto">
+      <main className="flex-1 overflow-y-auto p-4 pt-16 lg:px-12 lg:py-10 w-full max-w-[1400px] mx-auto">
         {children}
       </main>
       <FeedbackWidget />

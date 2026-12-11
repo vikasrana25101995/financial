@@ -78,14 +78,14 @@ export default function SignUpPage() {
               Full Name
             </Label>
             <div className="relative">
-              <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground/75" />
+              <User className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground/75" />
               <Input
                 id="name"
                 type="text"
                 placeholder="Your name"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
-                className="pl-9 bg-background/50 border-border/80 focus-visible:ring-emerald-600 focus-visible:border-emerald-600 rounded-xl"
+                className="h-12 pl-11 bg-card border-border focus-visible:ring-primary/20 focus-visible:border-primary rounded-xl"
                 required
                 disabled={submitting}
               />
@@ -97,14 +97,14 @@ export default function SignUpPage() {
               Email Address
             </Label>
             <div className="relative">
-              <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground/75" />
+              <Mail className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground/75" />
               <Input
                 id="email"
                 type="email"
                 placeholder="you@email.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="pl-9 bg-background/50 border-border/80 focus-visible:ring-emerald-600 focus-visible:border-emerald-600 rounded-xl"
+                className="h-12 pl-11 bg-card border-border focus-visible:ring-primary/20 focus-visible:border-primary rounded-xl"
                 required
                 disabled={submitting}
               />
@@ -116,21 +116,21 @@ export default function SignUpPage() {
               Password
             </Label>
             <div className="relative">
-              <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground/75" />
+              <Lock className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground/75" />
               <Input
                 id="password"
                 type={showPassword ? 'text' : 'password'}
                 placeholder="Min. 6 characters"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="pl-9 pr-10 bg-background/50 border-border/80 focus-visible:ring-emerald-600 focus-visible:border-emerald-600 rounded-xl"
+                className="h-12 pl-11 pr-10 bg-card border-border focus-visible:ring-primary/20 focus-visible:border-primary rounded-xl"
                 required
                 disabled={submitting}
               />
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground/75 hover:text-foreground transition-colors"
+                className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground/75 hover:text-foreground transition-colors"
                 tabIndex={-1}
               >
                 {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -143,14 +143,14 @@ export default function SignUpPage() {
               Confirm Password
             </Label>
             <div className="relative">
-              <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground/75" />
+              <Lock className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground/75" />
               <Input
                 id="confirmPassword"
                 type={showPassword ? 'text' : 'password'}
                 placeholder="Re-enter password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
-                className="pl-9 bg-background/50 border-border/80 focus-visible:ring-emerald-600 focus-visible:border-emerald-600 rounded-xl"
+                className="h-12 pl-11 bg-card border-border focus-visible:ring-primary/20 focus-visible:border-primary rounded-xl"
                 required
                 disabled={submitting}
               />
@@ -159,7 +159,7 @@ export default function SignUpPage() {
 
           <Button
             type="submit"
-            className="w-full h-10 bg-emerald-700 hover:bg-emerald-800 text-white font-medium rounded-xl"
+            className="w-full h-12 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold rounded-xl"
             disabled={submitting}
           >
             {submitting ? 'Creating account…' : 'Create account'}
@@ -171,7 +171,7 @@ export default function SignUpPage() {
           Already have an account?{' '}
           <Link
             href="/auth/login"
-            className="text-emerald-600 hover:text-emerald-700 font-semibold transition-colors"
+            className="text-[var(--money-in)] hover:opacity-80 font-semibold transition-colors"
           >
             Log in
           </Link>
