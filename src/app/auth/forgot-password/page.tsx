@@ -53,15 +53,15 @@ export default function ForgotPasswordPage() {
       <div className="relative overflow-hidden bg-card/60 backdrop-blur-xl border border-border/80 shadow-2xl rounded-3xl p-8 space-y-6">
         
         {/* Glow accent inside card */}
-        <div className="absolute -top-12 -right-12 w-24 h-24 rounded-full bg-amber-500/10 blur-xl pointer-events-none" />
-        <div className="absolute -bottom-12 -left-12 w-24 h-24 rounded-full bg-amber-500/10 blur-xl pointer-events-none" />
+        <div className="absolute -top-12 -right-12 w-24 h-24 rounded-full bg-primary/10 blur-xl pointer-events-none" />
+        <div className="absolute -bottom-12 -left-12 w-24 h-24 rounded-full bg-primary/10 blur-xl pointer-events-none" />
 
         {/* Card Header */}
         <div className="flex flex-col items-center text-center space-y-2 relative z-10">
-          <div className="flex items-center justify-center h-12 w-12 rounded-2xl bg-amber-500/10 border border-amber-500/20 shadow-inner mb-2 select-none">
+          <div className="flex items-center justify-center h-12 w-12 rounded-2xl bg-primary/10 border border-primary/20 shadow-inner mb-2 select-none">
             <span className="text-2xl animate-spin" style={{ animationDuration: '6s' }}>🪙</span>
           </div>
-          <h2 className="text-2xl font-extrabold tracking-tight bg-gradient-to-r from-amber-500 to-amber-600 bg-clip-text text-transparent">
+          <h2 className="text-2xl font-extrabold tracking-tight font-display text-foreground">
             Reset Password
           </h2>
           <p className="text-sm text-muted-foreground max-w-xs">
@@ -77,7 +77,7 @@ export default function ForgotPasswordPage() {
             className="text-center space-y-4 relative z-10 py-4"
           >
             <div className="flex justify-center">
-              <CheckCircle2 className="h-16 w-16 text-emerald-500 stroke-[1.5]" />
+              <CheckCircle2 className="h-16 w-16 text-[var(--money-in)] stroke-[1.5]" />
             </div>
             <div className="space-y-2">
               <h3 className="text-lg font-bold">Check your Inbox</h3>
@@ -88,7 +88,7 @@ export default function ForgotPasswordPage() {
             <div className="pt-4">
               <Link
                 href="/auth/login"
-                className="inline-flex items-center gap-2 text-sm text-amber-500 hover:text-amber-600 font-semibold transition-colors"
+                className="inline-flex items-center gap-2 text-sm text-[var(--money-in)] hover:opacity-80 font-semibold transition-colors"
               >
                 <ArrowLeft className="h-4 w-4" />
                 <span>Return to Login</span>
@@ -115,14 +115,14 @@ export default function ForgotPasswordPage() {
                   Email Address
                 </Label>
                 <div className="relative">
-                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground/75" />
+                  <Mail className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground/75" />
                   <Input
                     id="email"
                     type="email"
                     placeholder="john.doe@example.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="pl-9 bg-background/50 border-border/80 focus-visible:ring-amber-500 focus-visible:border-amber-500 rounded-xl"
+                    className="h-12 pl-11 bg-card border-border focus-visible:ring-primary/20 focus-visible:border-primary rounded-xl"
                     required
                     disabled={submitting}
                   />
@@ -131,7 +131,7 @@ export default function ForgotPasswordPage() {
 
               <Button
                 type="submit"
-                className="w-full bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white font-medium py-2 px-4 rounded-xl shadow-lg hover:shadow-amber-500/20 hover:scale-[1.01] active:scale-[0.99] transition-all"
+                className="w-full h-12 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold rounded-xl transition-colors"
                 disabled={submitting}
               >
                 {submitting ? 'Sending...' : 'Send Reset Link'}

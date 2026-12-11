@@ -6,7 +6,7 @@ import { useAuth } from '@/lib/auth-context';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Mail, Lock, Eye, EyeOff, AlertCircle } from 'lucide-react';
+import { Mail, Lock, Eye, EyeOff, AlertCircle, ArrowRight } from 'lucide-react';
 import { toast } from 'sonner';
 import { motion } from 'framer-motion';
 import AuthShell from '@/components/Auth/AuthShell';
@@ -62,17 +62,17 @@ export default function LoginPage() {
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5">
             <Label htmlFor="email" className="text-sm font-semibold">
-              Email Address
+              Email address
             </Label>
             <div className="relative">
-              <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground/75" />
+              <Mail className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground/75" />
               <Input
                 id="email"
                 type="email"
                 placeholder="you@email.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="pl-9 bg-background/50 border-border/80 focus-visible:ring-emerald-600 focus-visible:border-emerald-600 rounded-xl"
+                className="h-12 pl-11 bg-card border-border focus-visible:ring-primary/20 focus-visible:border-primary rounded-xl"
                 required
                 disabled={submitting}
               />
@@ -86,27 +86,27 @@ export default function LoginPage() {
               </Label>
               <Link
                 href="/auth/forgot-password"
-                className="text-xs text-emerald-600 hover:text-emerald-700 font-medium transition-colors"
+                className="text-xs text-[var(--money-in)] hover:opacity-80 font-medium transition-colors"
               >
                 Forgot password?
               </Link>
             </div>
             <div className="relative">
-              <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground/75" />
+              <Lock className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground/75" />
               <Input
                 id="password"
                 type={showPassword ? 'text' : 'password'}
                 placeholder="••••••••"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="pl-9 pr-10 bg-background/50 border-border/80 focus-visible:ring-emerald-600 focus-visible:border-emerald-600 rounded-xl"
+                className="h-12 pl-11 pr-10 bg-card border-border focus-visible:ring-primary/20 focus-visible:border-primary rounded-xl"
                 required
                 disabled={submitting}
               />
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground/75 hover:text-foreground transition-colors"
+                className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground/75 hover:text-foreground transition-colors"
                 tabIndex={-1}
               >
                 {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -116,10 +116,10 @@ export default function LoginPage() {
 
           <Button
             type="submit"
-            className="w-full h-10 bg-emerald-700 hover:bg-emerald-800 text-white font-medium rounded-xl"
+            className="w-full h-12 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold rounded-xl"
             disabled={submitting}
           >
-            {submitting ? 'Logging in…' : 'Log in'}
+            {submitting ? 'Logging in…' : <>Log in <ArrowRight className="h-4 w-4" /></>}
           </Button>
         </form>
 
@@ -128,9 +128,9 @@ export default function LoginPage() {
           Don&apos;t have an account?{' '}
           <Link
             href="/auth/signup"
-            className="text-emerald-600 hover:text-emerald-700 font-semibold transition-colors"
+            className="text-[var(--money-in)] hover:opacity-80 font-semibold transition-colors"
           >
-            Create account
+            Create one
           </Link>
         </div>
     </AuthShell>

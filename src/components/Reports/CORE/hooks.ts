@@ -68,11 +68,13 @@ export function useReports() {
     });
   }, [data]);
 
-  // 2. Calculate Category Breakdown
+  // 2. This month's spending by category
   const categoryBreakdown = useMemo<CategoryBreakdown[]>(() => {
     if (!data) return [];
+    const now = new Date();
+    const monthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
     const map: Record<string, number> = {};
-    data.expenses.forEach((e: any) => {
+    data.expenses.filter((e: any) => e.date?.startsWith(monthKey)).forEach((e: any) => {
       map[e.category] = (map[e.category] || 0) + Number(e.amount);
     });
     return Object.keys(map).map(k => ({

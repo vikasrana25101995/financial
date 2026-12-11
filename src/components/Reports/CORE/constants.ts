@@ -6,17 +6,18 @@ export const REPORT_TYPES = [
   'Yearly'
 ];
 
+// Donut and legend colours, biggest category first
 export const CATEGORY_COLORS = [
-  '#3b82f6', // blue
-  '#ef4444', // red
-  '#f59e0b', // amber
-  '#10b981', // emerald
-  '#ec4899', // pink
-  '#8b5cf6', // violet
-  '#06b6d4', // cyan
-  '#6b7280', // gray
-  '#a855f7', // purple
-  '#14b8a6', // teal
-  '#f97316', // orange
-  '#84cc16'  // lime
+  '#0b3d2e', // deep green
+  '#1f9d6b', // green
+  '#a7dcbc', // mint
+  '#e08a2e', // orange
+  '#5b4fd1', // violet
+  '#8c9a94', // grey
+  '#d4b13f', // mustard
+  '#c2410c', // rust
+  '#0e7490', // teal
+  '#9d174d', // plum
+  '#65a30d', // lime
+  '#6b7280'  // slate
 ];

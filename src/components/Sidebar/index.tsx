@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Sun, Moon, LogOut, Menu, X } from 'lucide-react';
+import { Sun, Moon, LogOut, Menu, X, ArrowUp } from 'lucide-react';
 import { useSidebar } from './CORE/hooks';
 import { NAV_ITEMS } from './CORE/constants';
 import styles from './STYLE/index.module.scss';
@@ -43,8 +43,8 @@ export default function Sidebar() {
         {/* Sidebar Header */}
         <div className={styles.sidebar__header}>
           <Link href="/" className={styles.sidebar__logo} onClick={closeMobileMenu}>
-            <span className="h-7 w-7 rounded-lg bg-gradient-to-br from-emerald-500 to-emerald-700" aria-hidden />
-            Finance
+            <span className={styles.sidebar__mark} aria-hidden><ArrowUp className="h-4 w-4" strokeWidth={2.5} /></span>
+            AntiGravity
           </Link>
         </div>
 
@@ -73,7 +73,7 @@ export default function Sidebar() {
         <div className={styles.sidebar__footer}>
           {/* Who is signed in, and their plan */}
           <Link href="/profile" onClick={closeMobileMenu} className="flex min-w-0 items-center gap-2.5">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-100 font-bold text-emerald-700 dark:bg-emerald-900 dark:text-emerald-200">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary font-bold text-primary-foreground">
               {name.charAt(0).toUpperCase()}
             </span>
             <span className="min-w-0">
@@ -85,23 +85,19 @@ export default function Sidebar() {
           <div className="flex items-center">
             <button
               onClick={toggleTheme}
-              className="p-2 rounded-md hover:bg-accent text-muted-foreground hover:text-accent-foreground transition-colors"
+              className="p-1.5 rounded-md hover:bg-card text-muted-foreground hover:text-foreground transition-colors"
               title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
               aria-label={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
             >
-              {isDark ? <Sun className="h-5 w-5 text-amber-500" /> : <Moon className="h-5 w-5" />}
+              {isDark ? <Sun className="h-4 w-4 text-amber-500" /> : <Moon className="h-4 w-4" />}
             </button>
             <button
-              onClick={async () => {
-                const res = await logout();
-                if (res.success) {
-                  // toast is triggered inside logout or we can show success
-                }
-              }}
-              className="p-2 rounded-md hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors"
-              title="Log Out"
+              onClick={() => logout()}
+              className="p-1.5 rounded-md hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors"
+              title="Log out"
+              aria-label="Log out"
             >
-              <LogOut className="h-5 w-5" />
+              <LogOut className="h-4 w-4" />
             </button>
           </div>
         </div>
